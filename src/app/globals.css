@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #f8faf8;
+  --bg-card: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #334155;
+  --accent-green: #14532d;
+  --accent-blue: #1e40af;
+}
+
+html,
+body {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-family: "Noto Sans Kannada", "Nirmala UI", system-ui, -apple-system,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Strong high-contrast focus ring for accessibility */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 4px solid #f59e0b;
+  outline-offset: 2px;
+}

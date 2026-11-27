@@ -1,0 +1,213 @@
+{
+  "id": "old-age-pension",
+  "titleEn": "Sample Old Age Pension",
+  "titleKn": "ಮಾದರಿ ವೃದ್ಧಾಪ್ಯ ವೇತನ ಅರ್ಜಿ",
+  "subtitleEn": "Practice form for monthly senior citizen support (Sample only)",
+  "subtitleKn": "ತಿಂಗಳ ವೃದ್ಧಾಪ್ಯ ಸಹಾಯಧನಕ್ಕಾಗಿ ಅಭ್ಯಾಸ ಅರ್ಜಿ (ಕೇವಲ ಮಾದರಿ)",
+  "badgeEn": "Sample Form",
+  "badgeKn": "ಮಾದರಿ ಅರ್ಜಿ",
+  "icon": "pension",
+  "estimatedMinutes": 3,
+  "fields": [
+    {
+      "id": "full_name",
+      "englishLabel": "Applicant Full Name",
+      "plainKannadaExplanation": "ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ಹೇಳಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ. ಉದಾಹರಣೆಗೆ: ರಾಮಯ್ಯ ಗೌಡ.",
+      "kannadaQuestion": "ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ಏನು?",
+      "englishQuestion": "What is your full name?",
+      "type": "text",
+      "required": true,
+      "sensitive": false,
+      "validation": {
+        "minLength": 2,
+        "maxLength": 80,
+        "messageEn": "Please enter your name (at least 2 letters).",
+        "messageKn": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಹೆಸರನ್ನು ನಮೂದಿಸಿ (ಕನಿಷ್ಠ 2 ಅಕ್ಷರಗಳು)."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Say: Ramaiah",
+          "labelKn": "ರಾಮಯ್ಯ ಎಂದು ಹೇಳಿ",
+          "value": "Ramaiah",
+          "spokenTranscriptKn": "ನನ್ನ ಹೆಸರು ರಾಮಯ್ಯ"
+        }
+      ]
+    },
+    {
+      "id": "age",
+      "englishLabel": "Age (in years)",
+      "plainKannadaExplanation": "ಈ ವೃದ್ಧಾಪ್ಯ ವೇತನ ಅರ್ಜಿಗೆ ವಯಸ್ಸು 60 ಅಥವಾ ಅದಕ್ಕಿಂತ ಹೆಚ್ಚು ಇರಬೇಕು.",
+      "kannadaQuestion": "ನಿಮ್ಮ ವಯಸ್ಸು ಎಷ್ಟು ವರ್ಷ?",
+      "englishQuestion": "How many years old are you?",
+      "type": "number",
+      "required": true,
+      "sensitive": false,
+      "validation": {
+        "min": 60,
+        "max": 120,
+        "messageEn": "Age must be between 60 and 120 years.",
+        "messageKn": "ವಯಸ್ಸು 60 ರಿಂದ 120 ವರ್ಷದೊಳಗೆ ಇರಬೇಕು."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Say: 65 years",
+          "labelKn": "65 ವರ್ಷ ಎಂದು ಹೇಳಿ",
+          "value": "65",
+          "spokenTranscriptKn": "ನನಗೆ ಅರವತ್ತೈದು ವರ್ಷ"
+        }
+      ]
+    },
+    {
+      "id": "village_taluk",
+      "englishLabel": "Village and Taluk",
+      "plainKannadaExplanation": "ನೀವು ವಾಸಿಸುವ ಊರು ಮತ್ತು ತಾಲೂಕಿನ ಹೆಸರನ್ನು ತಿಳಿಸಿ.",
+      "kannadaQuestion": "ನಿಮ್ಮ ಊರು ಮತ್ತು ತಾಲೂಕು ಯಾವುದು?",
+      "englishQuestion": "Which village and taluk do you live in?",
+      "type": "text",
+      "required": true,
+      "sensitive": false,
+      "validation": {
+        "minLength": 3,
+        "maxLength": 100,
+        "messageEn": "Please enter your village and taluk name.",
+        "messageKn": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಊರು ಮತ್ತು ತಾಲೂಕಿನ ಹೆಸರನ್ನು ನಮೂದಿಸಿ."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Say: Maddur Taluk, Mandya",
+          "labelKn": "ಮದ್ದೂರು ತಾಲೂಕು, ಮಂಡ್ಯ",
+          "value": "Maddur Taluk, Mandya",
+          "spokenTranscriptKn": "ನನ್ನ ಊರು ಮದ್ದೂರು ತಾಲೂಕು, ಮಂಡ್ಯ ಜಿಲ್ಲೆ"
+        }
+      ]
+    },
+    {
+      "id": "mobile_number",
+      "englishLabel": "Mobile Number",
+      "plainKannadaExplanation": "ಅರ್ಜಿ ಮಾಹಿತಿಗಾಗಿ ನಿಮ್ಮ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಹಾಕಿ.",
+      "kannadaQuestion": "ನಿಮ್ಮ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ನಂಬರ್ ಏನು?",
+      "englishQuestion": "What is your 10-digit mobile number?",
+      "type": "tel",
+      "required": true,
+      "sensitive": false,
+      "validation": {
+        "pattern": "^[6-9][0-9]{9}$",
+        "minLength": 10,
+        "maxLength": 10,
+        "messageEn": "Enter a valid 10-digit mobile number starting with 6-9.",
+        "messageKn": "6 ರಿಂದ 9 ರಲ್ಲಿ ಶುರುವಾಗುವ 10 ಅಂಕಿಯ ಸರಿಯಾದ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಹಾಕಿ."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Sample: 9845012345",
+          "labelKn": "ಮಾದರಿ: 9845012345",
+          "value": "9845012345",
+          "spokenTranscriptKn": "ಒಂಬತ್ತು ಎಂಟು ನಾಲ್ಕು ಐದು ಸೊನ್ನೆ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು"
+        }
+      ]
+    },
+    {
+      "id": "aadhaar_number",
+      "englishLabel": "Aadhaar Number (Local Only)",
+      "plainKannadaExplanation": "ಸುರಕ್ಷತೆಗಾಗಿ ಇದನ್ನು ನಿಮ್ಮ ಫೋನ್ ಒಳಗೆ ಮಾತ್ರ ಇಡಲಾಗುತ್ತದೆ. ಯಾವುದೇ AI ಗೆ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+      "kannadaQuestion": "ನಿಮ್ಮ 12 ಅಂಕಿಯ ಆಧಾರ್ ಸಂಖ್ಯೆಯನ್ನು ನೀಡಿ",
+      "englishQuestion": "Enter your 12-digit Aadhaar number (stays on this device only)",
+      "whyNeededKn": "ಅರ್ಜಿದಾರರ ವಯಸ್ಸು ಮತ್ತು ಗುರುತನ್ನು ದೃಢಪಡಿಸಲು ಆಧಾರ್ ಸಂಖ್ಯೆ ಕೇಳಲಾಗುತ್ತದೆ.",
+      "whyNeededEn": "Aadhaar is requested on the real form to verify the applicant's age and identity.",
+      "type": "aadhaar",
+      "required": true,
+      "sensitive": true,
+      "validation": {
+        "pattern": "^[0-9]{12}$",
+        "minLength": 12,
+        "maxLength": 12,
+        "messageEn": "Please enter a 12-digit sample Aadhaar number (digits only).",
+        "messageKn": "ದಯವಿಟ್ಟು 12 ಅಂಕಿಯ ಮಾದರಿ ಆಧಾರ್ ಸಂಖ್ಯೆ ಟೈಪ್ ಮಾಡಿ."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Practice Dummy: 000011112222",
+          "labelKn": "ಅಭ್ಯಾಸ ಸಂಖ್ಯೆ: 000011112222",
+          "value": "000011112222",
+          "spokenTranscriptKn": ""
+        }
+      ]
+    },
+    {
+      "id": "bank_account_number",
+      "englishLabel": "Bank Account Number (Local Only)",
+      "plainKannadaExplanation": "ಸಹಾಯಧನ ಬರುವ ಬ್ಯಾಂಕ್ ಖಾತೆ ಸಂಖ್ಯೆ. ಇದು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತದೆ, AI ಗೆ ಹೋಗುವುದಿಲ್ಲ.",
+      "kannadaQuestion": "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಖಾತೆ ಸಂಖ್ಯೆಯನ್ನು ನೀಡಿ",
+      "englishQuestion": "Enter your bank account number (stays on this device only)",
+      "whyNeededKn": "ತಿಂಗಳ ವೃದ್ಧಾಪ್ಯ ವೇತನದ ಹಣವನ್ನು ನೇರವಾಗಿ ನಿಮ್ಮ ಖಾತೆಗೆ ಜಮಾ ಮಾಡಲು ಬ್ಯಾಂಕ್ ಖಾತೆ ಸಂಖ್ಯೆ ಬೇಕು.",
+      "whyNeededEn": "Your bank account number is needed so monthly pension money can be sent directly to your account.",
+      "type": "bank_account",
+      "required": true,
+      "sensitive": true,
+      "validation": {
+        "pattern": "^[0-9]{9,18}$",
+        "minLength": 9,
+        "maxLength": 18,
+        "messageEn": "Enter a 9 to 18 digit sample bank account number.",
+        "messageKn": "9 ರಿಂದ 18 ಅಂಕಿಯ ಮಾದರಿ ಬ್ಯಾಂಕ್ ಖಾತೆ ಸಂಖ್ಯೆ ಟೈಪ್ ಮಾಡಿ."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Practice Dummy: 123456789012",
+          "labelKn": "ಅಭ್ಯಾಸ ಸಂಖ್ಯೆ: 123456789012",
+          "value": "123456789012",
+          "spokenTranscriptKn": ""
+        }
+      ]
+    },
+    {
+      "id": "ifsc_code",
+      "englishLabel": "Bank Branch IFSC Code",
+      "plainKannadaExplanation": "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಪಾಸ್‌ಬುಕ್ ಮೊದಲ ಪುಟದಲ್ಲಿ 11 ಅಕ್ಷರಗಳ IFSC ಕೋಡ್ ಇರುತ್ತದೆ.",
+      "kannadaQuestion": "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಶಾಖೆಯ IFSC ಕೋಡ್ ಏನು?",
+      "englishQuestion": "What is your bank branch IFSC code?",
+      "type": "text",
+      "required": true,
+      "sensitive": false,
+      "validation": {
+        "pattern": "^[A-Za-z]{4}0[A-Za-z0-9]{6}$",
+        "minLength": 11,
+        "maxLength": 11,
+        "messageEn": "Enter an 11-character IFSC code (example: SMPL0001234).",
+        "messageKn": "11 ಅಕ್ಷರಗಳ IFSC ಕೋಡ್ ಹಾಕಿ (ಉದಾಹರಣೆ: SMPL0001234)."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Sample: SMPL0001234",
+          "labelKn": "ಮಾದರಿ: SMPL0001234",
+          "value": "SMPL0001234",
+          "spokenTranscriptKn": "ಎಸ್ ಎಂ ಪಿ ಎಲ್ ಸೊನ್ನೆ ಸೊನ್ನೆ ಸೊನ್ನೆ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು"
+        }
+      ]
+    },
+    {
+      "id": "annual_income",
+      "englishLabel": "Annual Family Income (Rupees)",
+      "plainKannadaExplanation": "ಒಂದು ವರ್ಷದಲ್ಲಿ ನಿಮ್ಮ ಕುಟುಂಬದ ಒಟ್ಟು ಆದಾಯ ಎಷ್ಟು ರೂಪಾಯಿ?",
+      "kannadaQuestion": "ನಿಮ್ಮ ವಾರ್ಷಿಕ ಆದಾಯ ಎಷ್ಟು ರೂಪಾಯಿ?",
+      "englishQuestion": "What is your annual family income in rupees?",
+      "type": "number",
+      "required": true,
+      "sensitive": false,
+      "validation": {
+        "min": 0,
+        "max": 500000,
+        "messageEn": "Enter annual income between 0 and 500000 rupees.",
+        "messageKn": "ವಾರ್ಷಿಕ ಆದಾಯ 0 ರಿಂದ 500000 ರೂಪಾಯಿ ಒಳಗೆ ಹಾಕಿ."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Say: 24000",
+          "labelKn": "24000 ಎಂದು ಹೇಳಿ",
+          "value": "24000",
+          "spokenTranscriptKn": "ವರ್ಷಕ್ಕೆ ಇಪ್ಪತ್ತನಾಲ್ಕು ಸಾವಿರ ರೂಪಾಯಿ"
+        }
+      ]
+    }
+  ]
+}

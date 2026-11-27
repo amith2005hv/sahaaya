@@ -1,0 +1,195 @@
+{
+  "id": "bank-kyc",
+  "titleEn": "Sample Bank KYC",
+  "titleKn": "ಮಾದರಿ ಬ್ಯಾಂಕ್ ಕೆವೈಸಿ (KYC) ಅರ್ಜಿ",
+  "subtitleEn": "Practice form to keep your bank account active (Sample only)",
+  "subtitleKn": "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಖಾತೆಯನ್ನು ಚಾಲನೆಯಲ್ಲಿಡಲು ಅಭ್ಯಾಸ ಅರ್ಜಿ (ಕೇವಲ ಮಾದರಿ)",
+  "badgeEn": "Sample Form",
+  "badgeKn": "ಮಾದರಿ ಅರ್ಜಿ",
+  "icon": "bank",
+  "estimatedMinutes": 3,
+  "fields": [
+    {
+      "id": "account_holder_name",
+      "englishLabel": "Account Holder Name",
+      "plainKannadaExplanation": "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಪಾಸ್‌ಬುಕ್‌ನಲ್ಲಿ ಬರೆದಿರುವಂತೆ ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು.",
+      "kannadaQuestion": "ಬ್ಯಾಂಕ್ ಪಾಸ್‌ಬುಕ್‌ನಲ್ಲಿರುವ ನಿಮ್ಮ ಹೆಸರು ಏನು?",
+      "englishQuestion": "What is your name on the bank passbook?",
+      "type": "text",
+      "required": true,
+      "sensitive": false,
+      "validation": {
+        "minLength": 2,
+        "maxLength": 80,
+        "messageEn": "Please enter the account holder name.",
+        "messageKn": "ದಯವಿಟ್ಟು ಖಾತೆದಾರರ ಹೆಸರನ್ನು ನಮೂದಿಸಿ."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Say: Ramaiah",
+          "labelKn": "ರಾಮಯ್ಯ ಎಂದು ಹೇಳಿ",
+          "value": "Ramaiah",
+          "spokenTranscriptKn": "ನನ್ನ ಹೆಸರು ರಾಮಯ್ಯ"
+        }
+      ]
+    },
+    {
+      "id": "bank_account_number",
+      "englishLabel": "Bank Account Number (Local Only)",
+      "plainKannadaExplanation": "ಇದು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತದೆ. ಯಾವುದೇ AI ಅಥವಾ ಸರ್ವರ್‌ಗೆ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+      "kannadaQuestion": "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಖಾತೆ ಸಂಖ್ಯೆಯನ್ನು ನೀಡಿ",
+      "englishQuestion": "Enter your bank account number (stays on this device only)",
+      "whyNeededKn": "ಯಾವ ಬ್ಯಾಂಕ್ ಖಾತೆಯ KYC ನವೀಕರಿಸಬೇಕು ಎಂದು ಗುರುತಿಸಲು ಖಾತೆ ಸಂಖ್ಯೆ ಬೇಕಾಗುತ್ತದೆ.",
+      "whyNeededEn": "Your account number identifies which bank account needs the KYC update.",
+      "type": "bank_account",
+      "required": true,
+      "sensitive": true,
+      "validation": {
+        "pattern": "^[0-9]{9,18}$",
+        "minLength": 9,
+        "maxLength": 18,
+        "messageEn": "Enter a 9 to 18 digit sample bank account number.",
+        "messageKn": "9 ರಿಂದ 18 ಅಂಕಿಯ ಮಾದರಿ ಬ್ಯಾಂಕ್ ಖಾತೆ ಸಂಖ್ಯೆ ಟೈಪ್ ಮಾಡಿ."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Practice Dummy: 987654321001",
+          "labelKn": "ಅಭ್ಯಾಸ ಸಂಖ್ಯೆ: 987654321001",
+          "value": "987654321001",
+          "spokenTranscriptKn": ""
+        }
+      ]
+    },
+    {
+      "id": "aadhaar_number",
+      "englishLabel": "Aadhaar Number (Local Only)",
+      "plainKannadaExplanation": "ಗುರುತು ದೃಢೀಕರಣಕ್ಕಾಗಿ 12 ಅಂಕಿಯ ಸಂಖ್ಯೆ. ಇದು AI ಗೆ ಹೋಗುವುದಿಲ್ಲ ಮತ್ತು ಉಳಿಸುವುದಿಲ್ಲ.",
+      "kannadaQuestion": "ನಿಮ್ಮ 12 ಅಂಕಿಯ ಆಧಾರ್ ಸಂಖ್ಯೆಯನ್ನು ನೀಡಿ",
+      "englishQuestion": "Enter your 12-digit Aadhaar number (stays on this device only)",
+      "whyNeededKn": "ಬ್ಯಾಂಕ್ ಖಾತೆದಾರರ ಗುರುತು ಮತ್ತು ವಿಳಾಸ ದೃಢೀಕರಿಸಲು ಆಧಾರ್ ಸಂಖ್ಯೆ ಬೇಕು.",
+      "whyNeededEn": "Aadhaar is required to verify your identity and address with the bank.",
+      "type": "aadhaar",
+      "required": true,
+      "sensitive": true,
+      "validation": {
+        "pattern": "^[0-9]{12}$",
+        "minLength": 12,
+        "maxLength": 12,
+        "messageEn": "Please enter a 12-digit sample Aadhaar number.",
+        "messageKn": "ದಯವಿಟ್ಟು 12 ಅಂಕಿಯ ಮಾದರಿ ಆಧಾರ್ ಸಂಖ್ಯೆ ಟೈಪ್ ಮಾಡಿ."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Practice Dummy: 000011112222",
+          "labelKn": "ಅಭ್ಯಾಸ ಸಂಖ್ಯೆ: 000011112222",
+          "value": "000011112222",
+          "spokenTranscriptKn": ""
+        }
+      ]
+    },
+    {
+      "id": "mobile_number",
+      "englishLabel": "Registered Mobile Number",
+      "plainKannadaExplanation": "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಖಾತೆಗೆ ಜೋಡಣೆಯಾಗಿರುವ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ.",
+      "kannadaQuestion": "ಬ್ಯಾಂಕ್‌ಗೆ ನೀಡಿರುವ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಏನು?",
+      "englishQuestion": "What is your bank-linked mobile number?",
+      "type": "tel",
+      "required": true,
+      "sensitive": false,
+      "validation": {
+        "pattern": "^[6-9][0-9]{9}$",
+        "minLength": 10,
+        "maxLength": 10,
+        "messageEn": "Enter a valid 10-digit mobile number starting with 6-9.",
+        "messageKn": "6 ರಿಂದ 9 ರಲ್ಲಿ ಶುರುವಾಗುವ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಹಾಕಿ."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Sample: 9845012345",
+          "labelKn": "ಮಾದರಿ: 9845012345",
+          "value": "9845012345",
+          "spokenTranscriptKn": "ನನ್ನ ಮೊಬೈಲ್ ನಂಬರ್ 9845012345"
+        }
+      ]
+    },
+    {
+      "id": "occupation",
+      "englishLabel": "Main Occupation",
+      "plainKannadaExplanation": "ನೀವು ಈಗ ಮಾಡುತ್ತಿರುವ ಮುಖ್ಯ ಕೆಲಸವನ್ನು ಆರಿಸಿ.",
+      "kannadaQuestion": "ನಿಮ್ಮ ಮುಖ್ಯ ಉದ್ಯೋಗ ಅಥವಾ ಕೆಲಸ ಯಾವುದು?",
+      "englishQuestion": "What is your main occupation?",
+      "type": "select",
+      "required": true,
+      "sensitive": false,
+      "options": [
+        { "value": "farmer", "labelEn": "Farmer", "labelKn": "ರೈತ (ಕೃಷಿ)" },
+        { "value": "agri_worker", "labelEn": "Agricultural Worker", "labelKn": "ಕೃಷಿ ಕಾರ್ಮಿಕ" },
+        { "value": "small_shop", "labelEn": "Small Shop / Business", "labelKn": "ಸಣ್ಣ ವ್ಯಾಪಾರ" },
+        { "value": "retired", "labelEn": "Retired / Senior Citizen", "labelKn": "ನಿವೃತ್ತ / ಹಿರಿಯ ನಾಗರಿಕ" }
+      ],
+      "validation": {
+        "messageEn": "Please select one occupation.",
+        "messageKn": "ದಯವಿಟ್ಟು ಒಂದು ಕೆಲಸವನ್ನು ಆರಿಸಿ."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Choose: Farmer",
+          "labelKn": "ರೈತ (ಕೃಷಿ) ಆರಿಸಿ",
+          "value": "farmer",
+          "spokenTranscriptKn": "ನಾನು ರೈತ, ವ್ಯವಸಾಯ ಮಾಡುತ್ತೇನೆ"
+        }
+      ]
+    },
+    {
+      "id": "address",
+      "englishLabel": "Current Address",
+      "plainKannadaExplanation": "ನಿಮ್ಮ ಊರು, ಹೋಬಳಿ, ತಾಲೂಕು ಮತ್ತು ಜಿಲ್ಲೆಯ ಹೆಸರು.",
+      "kannadaQuestion": "ನಿಮ್ಮ ಈಗಿನ ವಿಳಾಸ ಏನು?",
+      "englishQuestion": "What is your current village address?",
+      "type": "text",
+      "required": true,
+      "sensitive": false,
+      "validation": {
+        "minLength": 4,
+        "maxLength": 140,
+        "messageEn": "Please enter your village and district address.",
+        "messageKn": "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಊರು ಮತ್ತು ಜಿಲ್ಲೆಯ ವಿಳಾಸ ನಮೂದಿಸಿ."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Say: Koppa Village, Maddur, Mandya",
+          "labelKn": "ಕೊಪ್ಪ ಗ್ರಾಮ, ಮದ್ದೂರು, ಮಂಡ್ಯ",
+          "value": "Koppa Village, Maddur, Mandya",
+          "spokenTranscriptKn": "ಕೊಪ್ಪ ಗ್ರಾಮ, ಮದ್ದೂರು ತಾಲೂಕು, ಮಂಡ್ಯ"
+        }
+      ]
+    },
+    {
+      "id": "sample_otp",
+      "englishLabel": "Practice OTP Code (Local Only)",
+      "plainKannadaExplanation": "ಇದು ಕೇವಲ ಅಭ್ಯಾಸಕ್ಕಾಗಿ. ಯಾವುದೇ ನಿಜವಾದ SMS ಬರುವುದಿಲ್ಲ ಮತ್ತು AI ಗೆ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+      "kannadaQuestion": "ಅಭ್ಯಾಸಕ್ಕಾಗಿ 6 ಅಂಕಿಯ ಮಾದರಿ OTP ನೀಡಿ",
+      "englishQuestion": "Enter a 6-digit practice OTP code (stays local only)",
+      "whyNeededKn": "ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಿಜವಾಗಿ ನಿಮ್ಮದೇ ಎಂದು ಖಚಿತಪಡಿಸಲು ಬ್ಯಾಂಕ್‌ಗಳು OTP ಕೇಳುತ್ತವೆ (ಇಲ್ಲಿ ಕೇವಲ ಅಭ್ಯಾಸ ಮಾತ್ರ).",
+      "whyNeededEn": "Banks ask for an OTP to confirm the phone number belongs to you (this is only a practice step).",
+      "type": "otp",
+      "required": true,
+      "sensitive": true,
+      "validation": {
+        "pattern": "^[0-9]{6}$",
+        "minLength": 6,
+        "maxLength": 6,
+        "messageEn": "Enter any 6 digits for this sample practice (example: 123456).",
+        "messageKn": "ಅಭ್ಯಾಸಕ್ಕಾಗಿ ಯಾವುದೇ 6 ಅಂಕಿಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ (ಉದಾಹರಣೆ: 123456)."
+      },
+      "demoSamples": [
+        {
+          "labelEn": "Practice Dummy: 123456",
+          "labelKn": "ಅಭ್ಯಾಸ ಕೋಡ್: 123456",
+          "value": "123456",
+          "spokenTranscriptKn": ""
+        }
+      ]
+    }
+  ]
+}

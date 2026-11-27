@@ -16,7 +16,7 @@ import type {
   ScreenName,
 } from "@/types/form";
 
-export function FormSaathiApp() {
+export function SahaayaApp() {
   const [lang, setLang] = useState<Language>("kn");
   const [screen, setScreen] = useState<ScreenName>("home");
   const [previousScreen, setPreviousScreen] = useState<ScreenName>("home");

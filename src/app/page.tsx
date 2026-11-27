@@ -1,5 +1,5 @@
-import { FormSaathiApp } from "@/components/FormSaathiApp";
+import { SahaayaApp } from "@/components/SahaayaApp";
 
 export default function Page() {
-  return <FormSaathiApp />;
+  return <SahaayaApp />;
 }

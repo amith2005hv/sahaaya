@@ -1,8 +1,8 @@
-# FormSaathi (ಫಾರ್ಮ್‌ಸಾಥಿ)
+# Sahaaya (ಸಹಾಯ)
 
 A mobile-first, voice-first **Sample** practice web app that helps people in rural India who cannot read English understand and fill out forms step by step in plain Kannada.
 
-Built around **Ramaiah**, a 65-year-old Kannada-speaking farmer, FormSaathi runs completely in **Demo Mode with zero API keys** and never submits data anywhere.
+Built around **Ramaiah**, a 65-year-old Kannada-speaking farmer, Sahaaya runs completely in **Demo Mode with zero API keys** and never submits data anywhere.
 
 ---
 
@@ -29,7 +29,7 @@ Essential forms (pension applications, bank KYC updates, welfare requests) are f
 
 ## Setup Without Keys (Demo Mode)
 
-FormSaathi starts immediately in **Demo Mode** with built-in sample responses and simple local extraction rules—no `.env.local` or API keys needed.
+Sahaaya starts immediately in **Demo Mode** with built-in sample responses and simple local extraction rules—no `.env.local` or API keys needed.
 
 ```bash
 npm install
@@ -64,7 +64,7 @@ All keys are read strictly inside Next.js server route handlers (`src/app/api/**
 ## Privacy & Safety Guarantees
 
 - **Never Sends Sensitive PII to AI:** Fields marked `sensitive: true` (`aadhaar_number`, `bank_account_number`, `sample_otp`) and digit patterns matching Aadhaar, bank accounts, or OTPs are blocked from `/api/assist` and `/api/speech` on both client and server (`HTTP 400`).
-- **Sensitive Field Consent Flow:** Before accepting voice for a sensitive field, FormSaathi explains why the field is needed, warns that the browser's speech service may process voice audio, and asks **Yes / No**:
+- **Sensitive Field Consent Flow:** Before accepting voice for a sensitive field, Sahaaya explains why the field is needed, warns that the browser's speech service may process voice audio, and asks **Yes / No**:
   - **Yes:** Parses spoken digits strictly on-device (`parseDigitsOnDevice`) and masks them on screen.
   - **No:** Lets the user type privately on-device or choose **Leave for later & Continue**.
 - **No Logging, No Storage, No Submissions:** Zero database, zero `localStorage`, zero logging of user input, and zero outbound form submissions. Forms carry **Sample** labels and no real government or bank logos.
@@ -73,7 +73,7 @@ All keys are read strictly inside Next.js server route handlers (`src/app/api/**
 
 ## Known Limits
 
-- **Sample Practice Only:** FormSaathi does not connect to or submit any real government or bank portal.
+- **Sample Practice Only:** Sahaaya does not connect to or submit any real government or bank portal.
 - **Browser Speech API Support:** Web Speech API (`SpeechRecognition`) is supported in Chromium-based browsers on `localhost` or HTTPS, and is unavailable in some browsers (such as Firefox) — the typing fallback remains available everywhere.
 - **Demo Mode Rules:** Without `GEMINI_API_KEY`, speech extraction and `"What does this mean?"` rely on deterministic local rules rather than full LLM dialect understanding.
 - **Kannada TTS Voices:** Browser `speechSynthesis` requires an installed Kannada voice on the user's OS/browser unless `SARVAM_API_KEY` is configured.

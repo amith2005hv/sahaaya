@@ -1,7 +1,7 @@
 export const UI_TEXT = {
   kn: {
-    appName: "ಫಾರ್ಮ್‌ಸಾಥಿ",
-    appNameSecondary: "FormSaathi",
+    appName: "ಸಹಾಯ",
+    appNameSecondary: "Sahaaya",
     sampleBadge: "ಮಾದರಿ ಅಭ್ಯಾಸ",
     demoBadge: "ಡೆಮೊ ಮೋಡ್ (API ಕೀ ಇಲ್ಲ)",
     liveBadge: "ಲೈವ್ AI ಮೋಡ್",
@@ -65,7 +65,7 @@ export const UI_TEXT = {
     whyNeededTitle: "ಈ ಮಾಹಿತಿ ಏಕೆ ಬೇಕು?",
     sensitiveVoiceNoticeTitle: "ಧ್ವನಿ ಬಳಸುವ ಮುನ್ನ ಗಮನಿಸಿ:",
     sensitiveVoiceNoticeBody:
-      "ನೀವು ಧ್ವನಿ ಆಯ್ಕೆ ಮಾಡಿದರೆ, ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನ ಧ್ವನಿ ಸೇವೆ ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಸಂಸ್ಕರಿಸಬಹುದು. ಫಾರ್ಮ್‌ಸಾಥಿ ಎಂದಿಗೂ ಈ ಸಂಖ್ಯೆಗಳನ್ನು AI (Gemini/Sarvam) ಗೆ ಕಳುಹಿಸುವುದಿಲ್ಲ ಅಥವಾ ಉಳಿಸುವುದಿಲ್ಲ. ನೀವು ಧ್ವನಿ ಬಳಸಿ ಹೇಳಲು ಬಯಸುತ್ತೀರಾ?",
+      "ನೀವು ಧ್ವನಿ ಆಯ್ಕೆ ಮಾಡಿದರೆ, ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನ ಧ್ವನಿ ಸೇವೆ ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಸಂಸ್ಕರಿಸಬಹುದು. ಸಹಾಯ ಎಂದಿಗೂ ಈ ಸಂಖ್ಯೆಗಳನ್ನು AI (Gemini/Sarvam) ಗೆ ಕಳುಹಿಸುವುದಿಲ್ಲ ಅಥವಾ ಉಳಿಸುವುದಿಲ್ಲ. ನೀವು ಧ್ವನಿ ಬಳಸಿ ಹೇಳಲು ಬಯಸುತ್ತೀರಾ?",
     sensitiveYesBtn: "ಹೌದು, ಬ್ರೌಸರ್ ಧ್ವನಿ ಬಳಸಿ (ಫೋನ್ ಒಳಗೆ ಮಾತ್ರ ಸಂಖ್ಯೆ ಓದಿ)",
     sensitiveNoBtn: "ಬೇಡ, ನಾನೇ ಟೈಪ್ ಮಾಡುತ್ತೇನೆ ಅಥವಾ ನಂತರ ತುಂಬುತ್ತೇನೆ",
     sensitiveVoiceActiveNote:
@@ -95,7 +95,7 @@ export const UI_TEXT = {
     startOverBtn: "ಎಲ್ಲಾ ಅಳಿಸಿ ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ",
     privacyTitle: "ನನ್ನ ಬಗ್ಗೆ ನಿಮಗೇನು ತಿಳಿದಿದೆ?",
     privacySubtitle:
-      "ಫಾರ್ಮ್‌ಸಾಥಿ ನಿಮ್ಮ ಮಾಹಿತಿಯನ್ನು ಹೇಗೆ ನೋಡಿಕೊಳ್ಳುತ್ತದೆ ಎಂಬುದನ್ನು ಇಲ್ಲಿ ಸ್ಪಷ್ಟವಾಗಿ ನೋಡಿ.",
+      "ಸಹಾಯ ನಿಮ್ಮ ಮಾಹಿತಿಯನ್ನು ಹೇಗೆ ನೋಡಿಕೊಳ್ಳುತ್ತದೆ ಎಂಬುದನ್ನು ಇಲ್ಲಿ ಸ್ಪಷ್ಟವಾಗಿ ನೋಡಿ.",
     savedServerTitle: "ಸರ್ವರ್ ಅಥವಾ ಡೇಟಾಬೇಸ್‌ನಲ್ಲಿ ಉಳಿಸಿರುವುದು",
     savedServerNone: "ಶೂನ್ಯ (0) — ಯಾವುದನ್ನೂ ಉಳಿಸಿಲ್ಲ.",
     neverSentTitle: "ಎಂದಿಗೂ AI ಗೆ ಕಳುಹಿಸದ ಖಾಸಗಿ ಮಾಹಿತಿ",
@@ -111,8 +111,8 @@ export const UI_TEXT = {
     chooseAnotherBtn: "ಬೇರೆ ಅರ್ಜಿ ಆರಿಸಿ",
   },
   en: {
-    appName: "FormSaathi",
-    appNameSecondary: "ಫಾರ್ಮ್‌ಸಾಥಿ",
+    appName: "Sahaaya",
+    appNameSecondary: "ಸಹಾಯ",
     sampleBadge: "Sample Practice",
     demoBadge: "Demo Mode (No API Keys)",
     liveBadge: "Live AI Mode",
@@ -176,7 +176,7 @@ export const UI_TEXT = {
     whyNeededTitle: "Why is this needed?",
     sensitiveVoiceNoticeTitle: "Before using voice for this private number:",
     sensitiveVoiceNoticeBody:
-      "If you choose Yes, your browser's speech service may process your voice audio. FormSaathi itself will NEVER send these numbers to Gemini or Sarvam, and will NEVER log or save them. Do you want to speak this number?",
+      "If you choose Yes, your browser's speech service may process your voice audio. Sahaaya itself will NEVER send these numbers to Gemini or Sarvam, and will NEVER log or save them. Do you want to speak this number?",
     sensitiveYesBtn: "Yes, use browser voice (parse digits on device only)",
     sensitiveNoBtn: "No, let me type it or leave it for later",
     sensitiveVoiceActiveNote:
@@ -208,7 +208,7 @@ export const UI_TEXT = {
     privacySubtitle:
       "Full transparency on what is in temporary screen memory and what is never shared.",
     savedServerTitle: "Saved on Server or Database",
-    savedServerNone: "Nothing (0 items) — FormSaathi has no database.",
+    savedServerNone: "Nothing (0 items) — Sahaaya has no database.",
     neverSentTitle: "Never Sent to Any AI or Logged",
     neverSentBody:
       "Aadhaar numbers, bank account numbers, and OTPs are blocked from AI calls and never logged or saved.",

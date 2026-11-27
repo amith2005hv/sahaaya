@@ -31,7 +31,7 @@ export function HeaderBar({
             type="button"
             onClick={onGoHome}
             className="flex items-center gap-2 rounded-xl px-2 py-1 text-left hover:bg-slate-100"
-            aria-label="FormSaathi Home"
+            aria-label="Sahaaya Home"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-900 text-white">
               <Volume2 className="h-6 w-6" aria-hidden="true" />

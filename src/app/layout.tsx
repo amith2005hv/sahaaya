@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FormSaathi — Sample Voice-First Form Helper",
+  title: "Sahaaya — Sample Voice-First Form Helper",
   description:
     "Mobile-first Kannada voice helper for practicing sample forms safely in Demo Mode.",
 };

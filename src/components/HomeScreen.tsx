@@ -2,6 +2,7 @@
 
 import { Camera, ClipboardCheck, Ear, Lock, Mic, Printer, ScrollText, UserCheck } from "lucide-react";
 import { HeroScene, ShieldArt } from "@/components/Illustrations";
+import { Photo } from "@/components/Photo";
 import { getUiText } from "@/lib/i18n";
 import type { Language } from "@/types/form";
 
@@ -44,7 +45,7 @@ export function HomeScreen({ lang, onStart, onScan }: HomeScreenProps) {
             </button>
           </div>
         </div>
-        <HeroScene className="h-auto w-full rounded-2xl" />
+        <Photo slot="hero" className="aspect-[4/3] w-full rounded-2xl" fallback={<HeroScene className="h-auto w-full rounded-2xl" />} />
       </section>
 
       <section aria-labelledby="how-title">
@@ -68,7 +69,7 @@ export function HomeScreen({ lang, onStart, onScan }: HomeScreenProps) {
       </section>
 
       <section className="card grid items-center gap-6 p-5 md:grid-cols-[160px_1fr] md:p-8">
-        <ShieldArt className="mx-auto h-36 w-36" />
+        <Photo slot="privacy" className="mx-auto h-36 w-36 rounded-full" fallback={<ShieldArt className="mx-auto h-36 w-36" />} />
         <div>
           <h2 className="mb-3 text-2xl font-extrabold text-[var(--navy-900)]">{t.promiseTitle}</h2>
           <ul className="flex flex-col gap-3">

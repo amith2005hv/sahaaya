@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, BookmarkX, Database, Eraser, Lock, MonitorSmartphone, Trash2 } from "lucide-react";
 import { ShieldArt } from "@/components/Illustrations";
+import { Photo } from "@/components/Photo";
 import { getUiText } from "@/lib/i18n";
 import { tx } from "@/lib/lang";
 import { MEMORY_KEYS, type MemoryConsent, type MemoryState } from "@/lib/memory";
@@ -60,7 +61,7 @@ export function PrivacyScreen({
           {t.backBtn}
         </button>
         <div className="flex items-center gap-4">
-          <ShieldArt className="hidden h-24 w-24 shrink-0 sm:block" />
+          <Photo slot="privacy" className="hidden h-24 w-24 shrink-0 rounded-full sm:block" fallback={<ShieldArt className="hidden h-24 w-24 shrink-0 sm:block" />} />
           <div>
             <h1 className="text-3xl font-extrabold text-[var(--navy-900)]">{t.privTitle}</h1>
             <p className="mt-1 text-lg text-[var(--ink-soft)]">{t.privSub}</p>

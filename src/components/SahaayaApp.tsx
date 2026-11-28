@@ -6,6 +6,8 @@ import { GuidedFillScreen } from "@/components/GuidedFillScreen";
 import { HeaderBar } from "@/components/HeaderBar";
 import { HomeScreen } from "@/components/HomeScreen";
 import { VillageBand } from "@/components/Illustrations";
+import { PhotoProvider } from "@/components/Photo";
+import type { PhotoMap } from "@/lib/photos";
 import { PrintScreen } from "@/components/PrintScreen";
 import { PrivacyScreen } from "@/components/PrivacyScreen";
 import { ReviewScreen } from "@/components/ReviewScreen";
@@ -30,7 +32,7 @@ import type { AiEventRecord, Language, MemoryKey, SampleForm, ScreenName } from 
 
 const TEXT_SIZES = [16, 18, 20];
 
-export function SahaayaApp() {
+export function SahaayaApp({ photos = {} }: { photos?: PhotoMap }) {
   const [lang, setLang] = useState<Language>("kn");
   const [textScale, setTextScale] = useState(0);
   const [screen, setScreen] = useState<ScreenName>("home");
@@ -150,6 +152,7 @@ export function SahaayaApp() {
   }
 
   return (
+    <PhotoProvider photos={photos}>
     <div className="flex min-h-screen flex-col">
       <HeaderBar
         lang={lang}
@@ -275,6 +278,7 @@ export function SahaayaApp() {
         </div>
       </footer>
     </div>
+    </PhotoProvider>
   );
 }
 

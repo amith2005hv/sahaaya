@@ -82,3 +82,19 @@ describe("local extraction", () => {
     expect(extractFieldWithSimpleRules("मैं किसान हूँ", { options: opts }).value).toBe("farmer");
   });
 });
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { findPhotos } from "@/lib/photos";
+
+describe("real photo slots", () => {
+  it("finds only the photos that exist", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "photos-"));
+    expect(findPhotos(dir)).toEqual({});
+    fs.writeFileSync(path.join(dir, "hero.jpg"), "x");
+    fs.writeFileSync(path.join(dir, "bank.webp"), "x");
+    fs.writeFileSync(path.join(dir, "other.jpg"), "x");
+    expect(findPhotos(dir)).toEqual({ hero: "/images/hero.jpg", bank: "/images/bank.webp" });
+  });
+});

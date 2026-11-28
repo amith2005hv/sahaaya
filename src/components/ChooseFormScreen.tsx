@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Camera, Clock, FileQuestion } from "lucide-react";
 import { BankArt, PensionArt, ScanArt } from "@/components/Illustrations";
+import { Photo } from "@/components/Photo";
 import { getUiText } from "@/lib/i18n";
 import { tx } from "@/lib/lang";
 import type { Language, SampleForm } from "@/types/form";
@@ -33,7 +34,7 @@ export function ChooseFormScreen({ lang, forms, onSelectForm, onScan, onBack }: 
           const Art = form.icon === "bank" ? BankArt : PensionArt;
           return (
             <article key={form.id} className="card flex flex-col overflow-hidden">
-              <Art className="h-40 w-full" />
+              <Photo slot={form.icon === "bank" ? "bank" : "pension"} className="h-40 w-full" fallback={<Art className="h-40 w-full" />} />
               <div className="flex flex-1 flex-col gap-3 p-5">
                 <span className="chip w-fit bg-amber-100 text-amber-950">{t.practiceStamp}</span>
                 <h2 className="text-xl font-extrabold text-[var(--navy-900)]">{tx(form.title, lang)}</h2>
@@ -56,7 +57,7 @@ export function ChooseFormScreen({ lang, forms, onSelectForm, onScan, onBack }: 
         })}
 
         <article className="card flex flex-col overflow-hidden">
-          <ScanArt className="h-40 w-full" />
+          <Photo slot="scan" className="h-40 w-full" fallback={<ScanArt className="h-40 w-full" />} />
           <div className="flex flex-1 flex-col gap-3 p-5">
             <span className="chip w-fit bg-[var(--navy-100)] text-[var(--navy-800)]">Gemini</span>
             <h2 className="text-xl font-extrabold text-[var(--navy-900)]">{t.scanCardTitle}</h2>

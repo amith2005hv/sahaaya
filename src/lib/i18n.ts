@@ -162,8 +162,12 @@ const en = {
   rateLimited: "Too many requests. Please wait a moment and try again.",
   startOver: "Erase everything and start over",
   footerNote: "Sahaaya is a practice demo. It is not run by, or connected to, any government office or bank.",
-  demoBadge: "Demo mode (no API keys)",
+  demoBadge: "Demo mode (no Gemini key)",
   liveBadge: "Live AI mode",
+  useChromeOrType: "Voice does not work in this browser. Please use Chrome, or type your answer.",
+  recordingNow: "Recording… tap to stop and send",
+  sendingAudio: "Turning your voice into text…",
+  sarvamSttNotice: "Your voice was recorded and sent to Sarvam to turn it into text, because this browser could not do it. This is never done for private numbers.",
   practiceStamp: "Practice demo",
 } as const;
 
@@ -331,8 +335,12 @@ const kn: Dict = {
   rateLimited: "ತುಂಬಾ ವಿನಂತಿಗಳು. ಸ್ವಲ್ಪ ಕಾದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   startOver: "ಎಲ್ಲಾ ಅಳಿಸಿ ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ",
   footerNote: "ಸಹಾಯ ಒಂದು ಅಭ್ಯಾಸ ಡೆಮೊ. ಇದನ್ನು ಯಾವುದೇ ಸರ್ಕಾರಿ ಕಚೇರಿ ಅಥವಾ ಬ್ಯಾಂಕ್ ನಡೆಸುವುದಿಲ್ಲ, ಅವುಗಳೊಂದಿಗೆ ಸಂಪರ್ಕವಿಲ್ಲ.",
-  demoBadge: "ಡೆಮೊ ಮೋಡ್ (API ಕೀ ಇಲ್ಲ)",
+  demoBadge: "ಡೆಮೊ ಮೋಡ್ (Gemini ಕೀ ಇಲ್ಲ)",
   liveBadge: "ಲೈವ್ AI ಮೋಡ್",
+  useChromeOrType: "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ. ದಯವಿಟ್ಟು Chrome ಬಳಸಿ, ಅಥವಾ ಉತ್ತರವನ್ನು ಟೈಪ್ ಮಾಡಿ.",
+  recordingNow: "ರೆಕಾರ್ಡ್ ಆಗುತ್ತಿದೆ… ನಿಲ್ಲಿಸಿ ಕಳುಹಿಸಲು ಒತ್ತಿ",
+  sendingAudio: "ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಪಠ್ಯವಾಗಿ ಬದಲಿಸಲಾಗುತ್ತಿದೆ…",
+  sarvamSttNotice: "ಈ ಬ್ರೌಸರ್‌ಗೆ ಸಾಧ್ಯವಾಗದ ಕಾರಣ ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡಿ ಪಠ್ಯವಾಗಿಸಲು Sarvam ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ. ಖಾಸಗಿ ಸಂಖ್ಯೆಗಳಿಗೆ ಇದನ್ನು ಎಂದಿಗೂ ಮಾಡುವುದಿಲ್ಲ.",
   practiceStamp: "ಅಭ್ಯಾಸ ಡೆಮೊ",
 };
 
@@ -497,8 +505,12 @@ const hi: Dict = {
   rateLimited: "बहुत ज़्यादा अनुरोध। थोड़ा रुककर फिर कोशिश करें।",
   startOver: "सब मिटाकर फिर से शुरू करें",
   footerNote: "सहाया एक अभ्यास डेमो है। इसे कोई सरकारी दफ़्तर या बैंक नहीं चलाता और न ही यह उनसे जुड़ा है।",
-  demoBadge: "डेमो मोड (कोई API कुंजी नहीं)",
+  demoBadge: "डेमो मोड (Gemini कुंजी नहीं)",
   liveBadge: "लाइव AI मोड",
+  useChromeOrType: "इस ब्राउज़र में आवाज़ काम नहीं कर रही। कृपया Chrome इस्तेमाल करें, या जवाब लिखें।",
+  recordingNow: "रिकॉर्ड हो रहा है… रोकने और भेजने के लिए दबाएँ",
+  sendingAudio: "आपकी आवाज़ को लिखावट में बदला जा रहा है…",
+  sarvamSttNotice: "यह ब्राउज़र नहीं कर सका, इसलिए आपकी आवाज़ रिकॉर्ड करके लिखावट में बदलने के लिए Sarvam को भेजी गई। निजी नंबरों के लिए ऐसा कभी नहीं किया जाता।",
   practiceStamp: "अभ्यास डेमो",
 };
 
@@ -663,8 +675,12 @@ const te: Dict = {
   rateLimited: "చాలా అభ్యర్థనలు. కాస్త ఆగి మళ్ళీ ప్రయత్నించండి.",
   startOver: "అన్నీ తొలగించి మళ్ళీ మొదలుపెట్టండి",
   footerNote: "సహాయ ఒక ప్రాక్టీస్ డెమో. దీన్ని ఏ ప్రభుత్వ కార్యాలయం లేదా బ్యాంక్ నడపదు, వాటితో సంబంధం లేదు.",
-  demoBadge: "డెమో మోడ్ (API కీలు లేవు)",
+  demoBadge: "డెమో మోడ్ (Gemini కీ లేదు)",
   liveBadge: "లైవ్ AI మోడ్",
+  useChromeOrType: "ఈ బ్రౌజర్‌లో వాయిస్ పనిచేయడం లేదు. దయచేసి Chrome వాడండి, లేదా జవాబు టైప్ చేయండి.",
+  recordingNow: "రికార్డ్ అవుతోంది… ఆపి పంపడానికి నొక్కండి",
+  sendingAudio: "మీ గొంతును టెక్స్ట్‌గా మారుస్తున్నాం…",
+  sarvamSttNotice: "ఈ బ్రౌజర్ చేయలేకపోవడంతో మీ గొంతును రికార్డ్ చేసి, టెక్స్ట్‌గా మార్చడానికి Sarvam కు పంపాం. ప్రైవేట్ నంబర్లకు ఇది ఎప్పుడూ చేయము.",
   practiceStamp: "ప్రాక్టీస్ డెమో",
 };
 
@@ -829,8 +845,12 @@ const ta: Dict = {
   rateLimited: "அதிகக் கோரிக்கைகள். சிறிது நேரம் காத்திருந்து மீண்டும் முயலுங்கள்.",
   startOver: "எல்லாவற்றையும் அழித்து மீண்டும் தொடங்கு",
   footerNote: "சஹாயா ஒரு பயிற்சி டெமோ. இதை எந்த அரசு அலுவலகமும் வங்கியும் நடத்தவில்லை, அவற்றுடன் தொடர்பும் இல்லை.",
-  demoBadge: "டெமோ முறை (API விசை இல்லை)",
+  demoBadge: "டெமோ முறை (Gemini விசை இல்லை)",
   liveBadge: "நேரடி AI முறை",
+  useChromeOrType: "இந்த உலாவியில் குரல் வேலை செய்யவில்லை. Chrome பயன்படுத்துங்கள், அல்லது பதிலைத் தட்டச்சு செய்யுங்கள்.",
+  recordingNow: "பதிவாகிறது… நிறுத்தி அனுப்பத் தட்டவும்",
+  sendingAudio: "உங்கள் குரலை எழுத்தாக மாற்றுகிறது…",
+  sarvamSttNotice: "இந்த உலாவியால் முடியாததால் உங்கள் குரல் பதிவு செய்யப்பட்டு, எழுத்தாக மாற்ற Sarvam க்கு அனுப்பப்பட்டது. தனிப்பட்ட எண்களுக்கு இது ஒருபோதும் செய்யப்படாது.",
   practiceStamp: "பயிற்சி டெமோ",
 };
 
@@ -995,8 +1015,12 @@ const ml: Dict = {
   rateLimited: "വളരെയധികം അഭ്യർത്ഥനകൾ. അൽപ്പം കാത്തിരുന്ന് വീണ്ടും ശ്രമിക്കൂ.",
   startOver: "എല്ലാം മായ്ച്ച് വീണ്ടും തുടങ്ങൂ",
   footerNote: "സഹായ ഒരു പരിശീലന ഡെമോ ആണ്. ഇത് ഒരു സർക്കാർ ഓഫീസോ ബാങ്കോ നടത്തുന്നതല്ല, അവയുമായി ബന്ധവുമില്ല.",
-  demoBadge: "ഡെമോ മോഡ് (API കീ ഇല്ല)",
+  demoBadge: "ഡെമോ മോഡ് (Gemini കീ ഇല്ല)",
   liveBadge: "ലൈവ് AI മോഡ്",
+  useChromeOrType: "ഈ ബ്രൗസറിൽ ശബ്ദം പ്രവർത്തിക്കുന്നില്ല. Chrome ഉപയോഗിക്കൂ, അല്ലെങ്കിൽ ഉത്തരം ടൈപ്പ് ചെയ്യൂ.",
+  recordingNow: "റെക്കോർഡ് ചെയ്യുന്നു… നിർത്തി അയയ്ക്കാൻ അമർത്തൂ",
+  sendingAudio: "നിങ്ങളുടെ ശബ്ദം എഴുത്താക്കുന്നു…",
+  sarvamSttNotice: "ഈ ബ്രൗസറിന് കഴിയാത്തതിനാൽ നിങ്ങളുടെ ശബ്ദം റെക്കോർഡ് ചെയ്ത് എഴുത്താക്കാൻ Sarvam ന് അയച്ചു. സ്വകാര്യ നമ്പറുകൾക്ക് ഇത് ഒരിക്കലും ചെയ്യില്ല.",
   practiceStamp: "പരിശീലന ഡെമോ",
 };
 

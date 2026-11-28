@@ -23,12 +23,12 @@ import {
 import { fmt, getUiText } from "@/lib/i18n";
 import { getLanguageMeta, tx } from "@/lib/lang";
 import { explainFieldLocally, extractFieldWithSimpleRules, parseDigitsOnDevice } from "@/lib/localExtract";
+import { listenWithFallback, type ListenPhase } from "@/lib/listen";
 import { sanitizeMemoryValue, type MemoryConsent, type MemoryState } from "@/lib/memory";
 import { containsSensitivePII, maskSensitiveValue, validateFieldValue } from "@/lib/privacy";
 import {
   isBrowserSpeechRecognitionSupported,
   speakQuestion,
-  startBrowserSpeechRecognition,
   stopAllSpeech,
   type SpeakSource,
   type SpeechErrorReason,
@@ -98,6 +98,8 @@ export function GuidedFillScreen({
   const [meaningLoading, setMeaningLoading] = useState(false);
 
   const [isListening, setIsListening] = useState(false);
+  const [listenPhase, setListenPhase] = useState<ListenPhase | null>(null);
+  const [usedServerVoice, setUsedServerVoice] = useState(false);
   const [micError, setMicError] = useState<SpeechErrorReason | null>(null);
   const [micSupported, setMicSupported] = useState<boolean | null>(null);
   const [heardText, setHeardText] = useState("");
@@ -285,7 +287,7 @@ export function GuidedFillScreen({
   }
 
   function handleMic() {
-    if (micSupported === false) return;
+    if (micSupported === false && !(hasSarvam && !field.sensitive)) return;
     if (field.sensitive && sensitiveChoice !== "voice") return;
 
     if (isListening) {
@@ -304,14 +306,34 @@ export function GuidedFillScreen({
     setStage("listen");
     setIsListening(true);
 
-    stopListeningRef.current = startBrowserSpeechRecognition({
-      voiceLang: meta.stt,
-      onTranscript: (transcript) => void processTranscript(transcript),
+    setUsedServerVoice(false);
+    // Server speech-to-text is allowed only with a Sarvam key and NEVER for private fields.
+    stopListeningRef.current = listenWithFallback({
+      browserLang: meta.stt,
+      allowServer: hasSarvam && !field.sensitive,
+      onPhase: (phase) => {
+        setListenPhase(phase);
+        setIsListening(phase !== null);
+      },
+      onTranscript: (transcript, source) => {
+        if (source === "server") {
+          setUsedServerVoice(true);
+          onRecordAiEvent({
+            id: `${field.id}-sarvam-stt-${Date.now()}`,
+            fieldId: field.id,
+            fieldLabel: field.label.en,
+            action: "speech",
+            mode: "live",
+            summary: "Audio sent to Sarvam speech-to-text (not a private field)",
+            timestamp: new Date().toLocaleTimeString(),
+          });
+        }
+        void processTranscript(transcript);
+      },
       onError: (reason) => {
         setMicError(reason);
         setIsListening(false);
       },
-      onEnd: () => setIsListening(false),
     });
   }
 
@@ -326,7 +348,10 @@ export function GuidedFillScreen({
       case "network":
         return t.micNetwork;
       case "unsupported":
-        return t.micUnavailable;
+      case "use-chrome":
+        return t.useChromeOrType;
+      case "rate-limited":
+        return t.rateLimited;
       default:
         return t.micUnknown;
     }
@@ -576,7 +601,7 @@ export function GuidedFillScreen({
           {/* Microphone */}
           {!sensitiveGate && (
             <div className="flex flex-col gap-2">
-              {micSupported !== false && (
+              {(micSupported !== false || (hasSarvam && !field.sensitive)) && (
                 <button
                   type="button"
                   onClick={handleMic}
@@ -584,10 +609,11 @@ export function GuidedFillScreen({
                   aria-pressed={isListening}
                 >
                   {isListening ? <Square className="h-6 w-6" aria-hidden="true" /> : <Mic className="h-6 w-6" aria-hidden="true" />}
-                  {isListening ? t.listeningNow : t.tapMic}
+                  {listenPhase === "recording" ? t.recordingNow : listenPhase === "sending" ? t.sendingAudio : isListening ? t.listeningNow : t.tapMic}
                 </button>
               )}
-              {micSupported === false && <p className="font-semibold text-[var(--amber-600)]">{t.micUnavailable}</p>}
+              {micSupported === false && !(hasSarvam && !field.sensitive) && <p className="font-semibold text-[var(--amber-600)]">{t.useChromeOrType}</p>}
+              {usedServerVoice && <p className="text-sm text-[var(--ink-soft)]">{t.sarvamSttNotice}</p>}
               {micError && (
                 <p role="alert" className="rounded-lg bg-red-50 p-3 font-semibold text-red-800">
                   {micErrorMessage(micError)}

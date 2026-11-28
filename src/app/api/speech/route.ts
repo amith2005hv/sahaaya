@@ -98,7 +98,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const formData = await request.formData();
-    if (formData.get("sensitive") === "true") {
+    // Audio is only accepted when the caller says, explicitly, that it is NOT a private field.
+    if (formData.get("sensitive") !== "false") {
       return NextResponse.json(
         { error: "Blocked: Sensitive fields cannot use voice servers." },
         { status: 400 }

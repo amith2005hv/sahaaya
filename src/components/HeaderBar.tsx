@@ -9,6 +9,7 @@ import type { Language, ScreenName } from "@/types/form";
 interface HeaderBarProps {
   lang: Language;
   demoMode: boolean;
+  hasSarvam: boolean;
   screen: ScreenName;
   textScale: number;
   onChangeLanguage: (lang: Language) => void;
@@ -19,6 +20,7 @@ interface HeaderBarProps {
 export function HeaderBar({
   lang,
   demoMode,
+  hasSarvam,
   screen,
   textScale,
   onChangeLanguage,
@@ -51,8 +53,11 @@ export function HeaderBar({
       {/* Utility strip */}
       <div className="bg-[var(--navy-900)] text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-sm">
-          <span className="font-semibold opacity-90">
-            {demoMode ? t.demoBadge : t.liveBadge}
+          <span className="flex flex-wrap items-center gap-2 font-semibold opacity-90">
+            <span>{demoMode ? t.demoBadge : t.liveBadge}</span>
+            <span className="rounded bg-white/15 px-2 py-0.5 text-xs">
+              Sarvam voice: {hasSarvam ? "on" : "off"}
+            </span>
           </span>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1" role="group" aria-label={t.textSizeLabel}>

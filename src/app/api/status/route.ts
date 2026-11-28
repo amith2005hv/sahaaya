@@ -8,10 +8,14 @@ export async function GET(request: NextRequest) {
 
   const hasGemini = Boolean(geminiApiKey());
   const hasSarvam = Boolean(sarvamApiKey());
-  return NextResponse.json({
-    demoMode: !hasGemini,
-    hasGemini,
-    hasSarvam,
-    model: geminiModel(),
-  });
+  return NextResponse.json(
+    {
+      demoMode: !hasGemini,
+      hasGemini,
+      hasSarvam,
+      model: geminiModel(),
+    },
+    // Never cache: the answer must follow the server's current environment.
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

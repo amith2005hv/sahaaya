@@ -29,7 +29,7 @@ Open <http://localhost:3000>. Sahaaya starts in **Demo Mode** with no `.env` fil
 Other commands:
 
 ```bash
-npm test          # 51 automated tests
+npm test          # 63 automated tests
 npm run lint
 npm run typecheck
 npm run build && npm start
@@ -59,13 +59,36 @@ Both vendors rename and retire models. On 28 Nov 2026 the official documentation
 
 Every name can be changed with the variables above, with no code change.
 
+## Voice input in Brave and other browsers
+
+Listening uses the browser's own speech recognition, which calls a Google speech service. **Brave blocks that service**, so it reports a "network" error. Sahaaya then:
+
+1. If `SARVAM_API_KEY` is set **and the question is not a private field**: records up to 8 seconds of audio in the browser, converts it to a 16 kHz WAV file, and sends it to `/api/speech`, which asks Sarvam speech-to-text for the words. The screen says the audio was sent to Sarvam, and the "What you know about me" page lists it.
+2. Otherwise (no key, or a private field such as Aadhaar, bank account or OTP): shows **"Please use Chrome, or type your answer"**. No audio is recorded or sent.
+
+The server refuses audio unless the request says `sensitive=false`, refuses it for private fields, rate limits it, and drops any transcript that looks like a private number. The same fallback is used when you change an answer by voice on the review page.
+
+Not tested against the real Sarvam service (no key here): the fake-network tests and a browser run with a faked server reply pass.
+
+## Preview or app still says "Demo mode" after adding keys
+
+The badge reads `/api/status`, which looks at the **server's** environment on every request (it is not cached). If it still says Demo mode, the server does not have the variable. Common causes:
+
+- **`.env.local` is not committed** (and must not be), so a hosted preview never receives it. Add `GEMINI_API_KEY` and `SARVAM_API_KEY` in the host's environment-variable settings, for the **Preview** environment too, then **redeploy**: hosts apply new variables only to new deployments.
+- **Local dev:** put the keys in `.env.local` (not `.env.example`), then stop and restart `npm run dev`.
+- **Only a Sarvam key was added:** the badge describes Gemini ("Demo mode (no Gemini key)"); a second chip shows "Sarvam voice: on/off" for the Sarvam key.
+- A key with extra quotes, spaces or a line break in the host's settings.
+
+You can check what the server sees at `/api/status`: it shows `hasGemini` and `hasSarvam` as true or false, never the keys.
+
 ## Privacy rules (built into the code)
 
 1. **Aadhaar numbers, bank account numbers and OTPs are never sent to AI and never saved.** They are fields marked private. For them, spoken digits are read on the device only, shown masked, never read aloud by the review page, and blocked by `/api/assist` and `/api/speech` if they ever arrive.
 2. The same check also looks at free text: digits written in Devanagari, Kannada, Tamil, Telugu or Malayalam numerals, and long runs of spoken digit words, are treated as private. A model reply that looks like a private number is thrown away.
 3. **Saved memory is limited to name, village and family name**, stored in this browser's `localStorage` only after permission. Anything else, or any value that looks like a private number, is refused when saving and cleaned out when loading. Memory is never sent anywhere.
 4. No database, no accounts, no logging of answers. Answers live in page memory and are erased when the page is closed or you press "Erase".
-5. **Photos:** a photo of a blank form is sent to Gemini only when a key is set, only after you tick "this form is blank", is resized in the browser first, and is not stored. Sahaaya cannot check that a photo is really blank, so the screen warns you.
+5. **Server speech-to-text** (the Brave fallback above) is never used for private fields and only when a Sarvam key exists.
+6. **Photos:** a photo of a blank form is sent to Gemini only when a key is set, only after you tick "this form is blank", is resized in the browser first, and is not stored. Sahaaya cannot check that a photo is really blank, so the screen warns you.
 
 ## Languages
 

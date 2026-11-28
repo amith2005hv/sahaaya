@@ -81,7 +81,7 @@ export interface AiEventRecord {
   id: string;
   fieldId: string;
   fieldLabel: string;
-  action: "extract" | "explain" | "scan";
+  action: "extract" | "explain" | "scan" | "speech";
   mode: "demo" | "live";
   summary: string;
   timestamp: string;

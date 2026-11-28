@@ -77,7 +77,7 @@ export function SahaayaApp({ photos = {} }: { photos?: PhotoMap }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/status")
+    fetch("/api/status", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { demoMode?: boolean; hasSarvam?: boolean } | null) => {
         if (!active || !data) return;
@@ -157,6 +157,7 @@ export function SahaayaApp({ photos = {} }: { photos?: PhotoMap }) {
       <HeaderBar
         lang={lang}
         demoMode={demoMode}
+        hasSarvam={hasSarvam}
         screen={screen}
         textScale={textScale}
         onChangeLanguage={setLang}

@@ -165,3 +165,59 @@ describe("rate limiting", () => {
     expect(st!.status).toBe(429);
   });
 });
+
+describe("server speech-to-text", () => {
+  function audio(extra: Record<string, string>) {
+    const form = new FormData();
+    form.append("file", new Blob(["RIFFxxxx"], { type: "audio/wav" }), "s.wav");
+    for (const [k, v] of Object.entries(extra)) form.append(k, v);
+    return new NextRequest("http://localhost/api/speech", {
+      method: "POST",
+      headers: { "x-forwarded-for": "4.4.4.4" },
+      body: form,
+    });
+  }
+
+  it("never accepts audio for a private field or without an explicit 'not private' flag", async () => {
+    vi.stubEnv("SARVAM_API_KEY", "k");
+    const spy = vi.spyOn(globalThis, "fetch");
+    expect((await speech(audio({ sensitive: "true" }))).status).toBe(400);
+    expect((await speech(audio({}))).status).toBe(400);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("does nothing without a Sarvam key", async () => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    const json = await (await speech(audio({ sensitive: "false", lang: "kn-IN" }))).json();
+    expect(json.demoMode).toBe(true);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("returns the transcript with a key, and blocks transcripts that look private", async () => {
+    vi.stubEnv("SARVAM_API_KEY", "k");
+    const spy = vi.spyOn(globalThis, "fetch");
+    spy.mockResolvedValueOnce(new Response(JSON.stringify({ transcript: "ರಾಮಯ್ಯ" }), { status: 200 }));
+    const ok = await (await speech(audio({ sensitive: "false", lang: "kn-IN" }))).json();
+    expect(ok.transcript).toBe("ರಾಮಯ್ಯ");
+    spy.mockResolvedValueOnce(new Response(JSON.stringify({ transcript: "123456789012" }), { status: 200 }));
+    const blocked = await speech(audio({ sensitive: "false", lang: "kn-IN" }));
+    expect(blocked.status).toBe(400);
+    spy.mockRestore();
+  });
+});
+
+describe("status", () => {
+  it("is never cached and follows the current environment", async () => {
+    const get = () => status(new NextRequest("http://localhost/api/status", { headers: { "x-forwarded-for": "3.3.3.3" } }));
+    let res = await get();
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect((await res.json()).hasGemini).toBe(false);
+    vi.stubEnv("GEMINI_API_KEY", "abc");
+    vi.stubEnv("SARVAM_API_KEY", "def");
+    res = await get();
+    const json = await res.json();
+    expect(json).toMatchObject({ demoMode: false, hasGemini: true, hasSarvam: true });
+  });
+});

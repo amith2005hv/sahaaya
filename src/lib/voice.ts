@@ -10,7 +10,10 @@ export type SpeechErrorReason =
   | "silence"
   | "audio-capture"
   | "network"
-  | "unknown";
+  | "unknown"
+  /** Voice cannot work in this browser and no safe fallback exists: use Chrome or type. */
+  | "use-chrome"
+  | "rate-limited";
 
 export type SpeakSource = "browser" | "sarvam-cache" | "sarvam-live" | "none";
 

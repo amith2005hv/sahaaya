@@ -21,11 +21,8 @@ import { getLanguageMeta, tx } from "@/lib/lang";
 import { extractFieldWithSimpleRules } from "@/lib/localExtract";
 import { containsSensitivePII, validateFieldValue } from "@/lib/privacy";
 import { answerSpeechText, displayAnswer } from "@/lib/reviewVoice";
-import {
-  speakQuestion,
-  startBrowserSpeechRecognition,
-  stopAllSpeech,
-} from "@/lib/voice";
+import { listenWithFallback, type ListenPhase } from "@/lib/listen";
+import { speakQuestion, stopAllSpeech, type SpeechErrorReason } from "@/lib/voice";
 import type { AiEventRecord, FormField, Language, SampleForm } from "@/types/form";
 
 interface ReviewScreenProps {
@@ -68,6 +65,7 @@ export function ReviewScreen({
   const [readingIndex, setReadingIndex] = useState<number | null>(null);
   const [voiceEdit, setVoiceEdit] = useState<VoiceEdit | null>(null);
   const [voiceMsg, setVoiceMsg] = useState<string | null>(null);
+  const [listenPhase, setListenPhase] = useState<ListenPhase | null>(null);
   const [typing, setTyping] = useState<{ index: number; value: string; error: boolean } | null>(null);
 
   const readToken = useRef(0);
@@ -131,20 +129,37 @@ export function ReviewScreen({
     if (token !== readToken.current) return;
     setVoiceEdit({ index, stage: "listening" });
 
-    stopMicRef.current = startBrowserSpeechRecognition({
-      voiceLang: meta.stt,
+    // Server speech-to-text only with a Sarvam key; private fields never reach this code path.
+    stopMicRef.current = listenWithFallback({
+      browserLang: meta.stt,
+      allowServer: hasSarvam && !field.sensitive,
+      onPhase: setListenPhase,
       onTranscript: (heard) => void handleHeard(index, heard, token),
-      onError: () => {
+      onError: (reason) => {
         if (token === readToken.current) {
           setVoiceEdit(null);
-          setVoiceMsg(t.micUnknown);
+          setVoiceMsg(voiceMessage(reason));
         }
       },
-      onEnd: () => undefined,
     });
-    if (!stopMicRef.current) {
-      setVoiceEdit(null);
-      setVoiceMsg(t.micUnavailable);
+  }
+
+  function voiceMessage(reason: SpeechErrorReason): string {
+    switch (reason) {
+      case "denied":
+        return t.micDenied;
+      case "silence":
+        return t.micSilence;
+      case "audio-capture":
+        return t.micCapture;
+      case "rate-limited":
+        return t.rateLimited;
+      case "network":
+      case "unsupported":
+      case "use-chrome":
+        return t.useChromeOrType;
+      default:
+        return t.micUnknown;
     }
   }
 
@@ -358,7 +373,7 @@ export function ReviewScreen({
                   {ve.stage === "listening" && (
                     <p className="flex items-center gap-2 font-bold">
                       <Mic className="h-5 w-5 animate-pulse text-red-700" aria-hidden="true" />
-                      {t.listeningNow}
+                      {listenPhase === "recording" ? t.recordingNow : listenPhase === "sending" ? t.sendingAudio : t.listeningNow}
                     </p>
                   )}
                   {ve.stage === "working" && (

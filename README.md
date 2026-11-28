@@ -1,79 +1,119 @@
 # Sahaaya (ಸಹಾಯ)
 
-A mobile-first, voice-first **Sample** practice web app that helps people in rural India who cannot read English understand and fill out forms step by step in plain Kannada.
+**Sahaaya is a practice demo that helps people fill forms by voice, in their own language.** It reads each question aloud in plain words, listens to the answer, reads every answer back for the person to approve, and only then opens a printable copy.
 
-Built around **Ramaiah**, a 65-year-old Kannada-speaking farmer, Sahaaya runs completely in **Demo Mode with zero API keys** and never submits data anywhere.
+It is **not an official service**. It has no government styling or emblem, it is not connected to any government office or bank, and nothing you enter is ever submitted. Every screen carries a "Practice demo" strip and every printout carries a watermark.
 
----
+> Built around one example person: Ramaiah, a 65-year-old Kannada-speaking farmer. He is a design persona, not a measured user.
 
-## Problem
+## What it does
 
-Essential forms (pension applications, bank KYC updates, welfare requests) are frequently written in English or dense bureaucratic phrasing. Citizens who speak Kannada fluently but cannot read English often have to rely on intermediaries and share sensitive details like Aadhaar numbers, bank account numbers, or OTPs without knowing what is being asked or stored.
+- **Eight languages:** Kannada, English, Hindi, Telugu, Tamil, Malayalam, Tulu and Bhojpuri. See [Languages](#languages) for how complete each one is.
+- **Guided filling:** one question at a time — explained in plain words, read aloud, answered by voice or typing, then confirmed. Includes "What does this mean?".
+- **Saved memory (name, village, family name only):** Sahaaya asks permission first. If you say yes, those three things are kept in this browser on this device and offered on the next form ("Use saved answer"). The "What you know about me" page shows what is saved and lets you delete one item or everything, or stop saving.
+- **Review aloud, change by voice, approve:** the review page reads every answer aloud, lets you change any answer by voice or typing, and the printable form opens only after you press approve. Any later change cancels the approval.
+- **Printable filled form:** a practice-watermarked sheet. Private numbers are hidden unless you choose to show them on that copy.
+- **Photo of a blank form (Gemini):** upload a photo of an empty form and its boxes become questions. With no key, a clearly labelled **DEMO RESULT** example is shown instead — nothing is read from the photo.
+- **Rate limiting** on every API route (see [Rate limits](#rate-limits)).
+- **Accessibility:** large tap targets, three text sizes, strong focus outlines, typing always available as a fallback to the microphone.
 
-## Features
-
-- **5 Clear Mobile-First Screens** (large text, `>= 48px–84px` tap targets, high contrast, icons):
-  1. **Home** — Big **Start (ಪ್ರಾರಂಭಿಸಿ)** button and instant **ಕನ್ನಡ / English** toggle.
-  2. **Choose Form** — Two built-in JSON sample forms labeled **Sample**:
-     - `src/data/forms/old-age-pension.json` (*Sample Old Age Pension*)
-     - `src/data/forms/bank-kyc.json` (*Sample Bank KYC*)
-  3. **Guided Filling (`Explain → Ask → Listen → Extract → Validate → Confirm`)** — Explains each field in plain Kannada, asks one question at a time, includes **"What does this mean?" (ಇದರ ಅರ್ಥ ಏನು?)**, validates answers, and confirms before moving on.
-  4. **Review** — Summary of answers with sensitive numbers masked by default, per-field editing, and a **Finish Practice (Nothing Sent)** completion state.
-  5. **"What you know about me"** — Live transparency screen showing zero server/database storage, non-sensitive AI events, masked screen memory, and a one-tap **Erase Everything From Memory** button.
-- **Voice Support with Typing Fallback**:
-  - **Listening:** Browser Web Speech API (`kn-IN` and `en-IN`), big mic button, and clear handling for denied microphone access, silence, and unsupported browsers.
-  - **Speaking:** Browser `speechSynthesis` with **Listen**, **Repeat**, **Slower (`0.72x`)**, and **Stop**. If no Kannada voice exists in the browser and `SARVAM_API_KEY` is configured on the server, plays Kannada audio via `/api/speech` and caches it in memory.
-  - **Always-On Fallback:** Typing inputs, selection buttons, and Demo quick-sample buttons are always available.
-
----
-
-## Setup Without Keys (Demo Mode)
-
-Sahaaya starts immediately in **Demo Mode** with built-in sample responses and simple local extraction rules—no `.env.local` or API keys needed.
+## Run it (no keys needed)
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) (recommended: mobile viewport such as `375px` width in browser DevTools).
+Open <http://localhost:3000>. Sahaaya starts in **Demo Mode** with no `.env` file and no keys: speech understanding uses built-in rules, "What does this mean?" uses the built-in explanation, and the photo reader shows its labelled demo example.
 
----
+Other commands:
 
-## Setup With Keys (Optional Live AI & Sarvam TTS)
+```bash
+npm test          # 51 automated tests
+npm run lint
+npm run typecheck
+npm run build && npm start
+```
 
-If you want Gemini dialect/natural-speech extraction and Sarvam Kannada TTS fallback:
+## Optional keys
 
-1. Copy `.env.example` to `.env.local`:
-   ```bash
-   cp .env.example .env.local
-   ```
-2. Add your server-side keys to `.env.local` (never commit `.env.local`):
-   - `GEMINI_API_KEY`: Google AI Studio Gemini API key.
-   - `GEMINI_MODEL`: Optional; defaults on the server to `gemini-3.5-flash-lite`.
-   - `SARVAM_API_KEY`: Optional Sarvam AI key used only when the browser lacks a `kn-IN` voice.
-3. Restart the dev server:
-   ```bash
-   npm run dev
-   ```
+Copy `.env.example` to `.env.local` (never commit it) and set what you want:
 
-All keys are read strictly inside Next.js server route handlers (`src/app/api/**`) and are never exposed in client bundles.
+| Variable | What it enables | Default |
+|---|---|---|
+| `GEMINI_API_KEY` | Better understanding of spoken answers, "What does this mean?", reading blank-form photos | none (demo mode) |
+| `GEMINI_MODEL` | Gemini model name | `gemini-3.5-flash-lite` |
+| `SARVAM_API_KEY` | Spoken audio when the browser has no voice for the chosen language | none |
+| `SARVAM_TTS_MODEL` | Sarvam text-to-speech model | `bulbul:v3` |
+| `SARVAM_TTS_SPEAKER` | Sarvam voice | `shubh` |
+| `SARVAM_STT_MODEL` | Sarvam speech-to-text model | `saarika:v2.5` |
 
----
+Keys are read only inside server route handlers (`src/app/api/**`) and are never sent to the browser. The Gemini key is sent in a request header, not in the URL.
 
-## Privacy & Safety Guarantees
+### Model names — please check before launch
 
-- **Never Sends Sensitive PII to AI:** Fields marked `sensitive: true` (`aadhaar_number`, `bank_account_number`, `sample_otp`) and digit patterns matching Aadhaar, bank accounts, or OTPs are blocked from `/api/assist` and `/api/speech` on both client and server (`HTTP 400`).
-- **Sensitive Field Consent Flow:** Before accepting voice for a sensitive field, Sahaaya explains why the field is needed, warns that the browser's speech service may process voice audio, and asks **Yes / No**:
-  - **Yes:** Parses spoken digits strictly on-device (`parseDigitsOnDevice`) and masks them on screen.
-  - **No:** Lets the user type privately on-device or choose **Leave for later & Continue**.
-- **No Logging, No Storage, No Submissions:** Zero database, zero `localStorage`, zero logging of user input, and zero outbound form submissions. Forms carry **Sample** labels and no real government or bank logos.
+Both vendors rename and retire models. On 28 Nov 2026 the official documentation pages could **not** be opened from the build environment, so the names above were checked only against search-engine copies of those pages, which disagreed with each other:
 
----
+- **Gemini:** `gemini-3.5-flash-lite` appeared in the newest copies as a current Flash-Lite model, but other copies listed `gemini-3.8-flash`, `gemini-3.6-flash` and `gemini-3.1-flash-lite`. Confirm at <https://ai.google.dev/gemini-api/docs/models>.
+- **Sarvam:** the old `bulbul:v2` (text-to-speech) and `saarika:v2` (speech-to-text) were replaced by `bulbul:v3` and `saarika:v2.5` in this change. Sarvam's docs also mention a newer Bulbul v4 and Saaras models. The request format for `bulbul:v3` (a single `text` field) and its default voice `shubh` were not verified against a live call. Confirm at <https://docs.sarvam.ai>.
 
-## Known Limits
+Every name can be changed with the variables above, with no code change.
 
-- **Sample Practice Only:** Sahaaya does not connect to or submit any real government or bank portal.
-- **Browser Speech API Support:** Web Speech API (`SpeechRecognition`) is supported in Chromium-based browsers on `localhost` or HTTPS, and is unavailable in some browsers (such as Firefox) — the typing fallback remains available everywhere.
-- **Demo Mode Rules:** Without `GEMINI_API_KEY`, speech extraction and `"What does this mean?"` rely on deterministic local rules rather than full LLM dialect understanding.
-- **Kannada TTS Voices:** Browser `speechSynthesis` requires an installed Kannada voice on the user's OS/browser unless `SARVAM_API_KEY` is configured.
+## Privacy rules (built into the code)
+
+1. **Aadhaar numbers, bank account numbers and OTPs are never sent to AI and never saved.** They are fields marked private. For them, spoken digits are read on the device only, shown masked, never read aloud by the review page, and blocked by `/api/assist` and `/api/speech` if they ever arrive.
+2. The same check also looks at free text: digits written in Devanagari, Kannada, Tamil, Telugu or Malayalam numerals, and long runs of spoken digit words, are treated as private. A model reply that looks like a private number is thrown away.
+3. **Saved memory is limited to name, village and family name**, stored in this browser's `localStorage` only after permission. Anything else, or any value that looks like a private number, is refused when saving and cleaned out when loading. Memory is never sent anywhere.
+4. No database, no accounts, no logging of answers. Answers live in page memory and are erased when the page is closed or you press "Erase".
+5. **Photos:** a photo of a blank form is sent to Gemini only when a key is set, only after you tick "this form is blank", is resized in the browser first, and is not stored. Sahaaya cannot check that a photo is really blank, so the screen warns you.
+
+## Languages
+
+| Language | Interface | Form questions | Listening | Spoken audio |
+|---|---|---|---|---|
+| Kannada, English | Complete | Complete | Browser | Browser voice, or Sarvam |
+| Hindi, Telugu, Tamil, Malayalam | Complete, **first draft** | Complete, **first draft** | Browser | Browser voice, or Sarvam |
+| Tulu (written in Kannada script) | Core screens; rest shows Kannada | Complete, **first draft** | Uses Kannada | Uses Kannada voice |
+| Bhojpuri (Devanagari) | Core screens; rest shows Hindi | Complete, **first draft** | Uses Hindi | Uses Hindi voice |
+
+**First draft means no native speaker has checked it.** Hindi, Telugu, Tamil, Malayalam, Tulu and Bhojpuri were written by an AI assistant and must be reviewed before real people rely on them; Tulu and Bhojpuri especially. The app shows a "draft translation" notice in those languages. Tulu and Bhojpuri have no browser speech engine of their own, so they borrow Kannada and Hindi for listening and speaking.
+
+Translations live in `src/lib/i18n.ts` (interface) and `src/data/forms.ts` (form questions). Add a language by adding it to `src/lib/lang.ts` and both files; the tests will tell you what is missing.
+
+## Rate limits
+
+`src/lib/rateLimit.ts` is an in-memory sliding window per client address and per route:
+
+| Route | Limit |
+|---|---|
+| `/api/assist` | 30 per minute |
+| `/api/speech` | 30 per minute |
+| `/api/scan` | 6 per minute |
+| `/api/status` | 60 per minute |
+
+Over the limit, a route returns HTTP 429 with a `Retry-After` header and the app shows a "please wait" message. **Limits:** counters are per server process, so they reset on restart and are not shared between instances on serverless hosting; the client address comes from `x-forwarded-for`, which can be forged unless Sahaaya runs behind a proxy you control. For a real launch use a shared store such as Redis.
+
+## Project layout
+
+```
+src/app/api/{assist,speech,scan,status}/route.ts   API routes (all rate limited)
+src/components/                                    Screens and SVG illustrations
+src/data/forms.ts                                  The two practice forms, all languages
+src/lib/                                           privacy, memory, rate limit, i18n, voice, scan, models
+tests/                                             Automated tests (vitest)
+docs/pitch-deck.pdf, docs/video-script.md          Pitch deck and demo video script
+```
+
+## Known limits
+
+- **Practice only.** No real portal is contacted. The printout is a practice copy.
+- **Never tested with real users**, and not tested with live Gemini or Sarvam keys. The Gemini and Sarvam code paths are covered by tests that fake the network, not by real calls.
+- **Voice listening** uses the browser's Web Speech API, which works in Chromium-based browsers (Chrome, Edge) over HTTPS or `localhost`, and not in Firefox. Typing always works. Accuracy for rural dialects is unknown.
+- **Indian-script fonts:** the app uses the fonts installed on the device. Scripts that the device cannot draw will show as empty boxes; the build environment had no Indic fonts, so non-Latin screens were verified by text checks, not by eye.
+- **The illustrations** are original drawings made for this project, not photographs.
+- The "photo of a blank form" reader trusts Gemini's output only after cleaning (field limit, label rules for private fields), but its questions must still be checked by the person.
+
+## Pitch deck and video
+
+- [`docs/pitch-deck.pdf`](docs/pitch-deck.pdf): problem, users, solution, dependencies, privacy and limits, launch plan. It states no results because none exist yet.
+- [`docs/video-script.md`](docs/video-script.md): a demo video script that runs under three minutes.

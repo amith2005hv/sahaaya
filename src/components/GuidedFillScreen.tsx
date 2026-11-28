@@ -2,38 +2,29 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
+  BookmarkCheck,
   Check,
-  CheckCircle2,
   Eye,
   EyeOff,
-  Gauge,
   HelpCircle,
   Keyboard,
+  Loader2,
   LockKeyhole,
-  MessageCircleQuestion,
   Mic,
-  MicOff,
   RotateCw,
   ShieldAlert,
   SkipForward,
-  Sparkles,
   Square,
   Volume2,
+  Gauge,
 } from "lucide-react";
-import { UI_TEXT } from "@/lib/i18n";
-import {
-  explainFieldWithSimpleRules,
-  extractFieldWithSimpleRules,
-  parseDigitsOnDevice,
-} from "@/lib/localExtract";
-import {
-  containsSensitivePII,
-  maskSensitiveValue,
-  validateFieldValue,
-} from "@/lib/privacy";
+import { fmt, getUiText } from "@/lib/i18n";
+import { getLanguageMeta, tx } from "@/lib/lang";
+import { explainFieldLocally, extractFieldWithSimpleRules, parseDigitsOnDevice } from "@/lib/localExtract";
+import { sanitizeMemoryValue, type MemoryConsent, type MemoryState } from "@/lib/memory";
+import { containsSensitivePII, maskSensitiveValue, validateFieldValue } from "@/lib/privacy";
 import {
   isBrowserSpeechRecognitionSupported,
   speakQuestion,
@@ -41,23 +32,10 @@ import {
   stopAllSpeech,
   type SpeakSource,
   type SpeechErrorReason,
-  type VoiceLangCode,
 } from "@/lib/voice";
-import type {
-  AiEventRecord,
-  FormField,
-  Language,
-  SampleForm,
-} from "@/types/form";
+import type { AiEventRecord, FormField, Language, MemoryKey, SampleForm } from "@/types/form";
 
-type GuidedStage =
-  | "explain"
-  | "ask"
-  | "listen"
-  | "extract"
-  | "validate"
-  | "confirm";
-
+type Stage = "explain" | "ask" | "listen" | "extract" | "validate" | "confirm";
 type SensitiveChoice = "ask" | "voice" | "manual";
 
 interface GuidedFillScreenProps {
@@ -68,13 +46,17 @@ interface GuidedFillScreenProps {
   skippedFields: Record<string, boolean>;
   demoMode: boolean;
   hasSarvam: boolean;
+  memory: MemoryState;
   onChangeAnswer: (fieldId: string, value: string) => void;
   onMarkSkipped: (fieldId: string, skipped: boolean) => void;
   onRecordAiEvent: (event: AiEventRecord) => void;
+  onMemoryConsent: (consent: MemoryConsent) => void;
+  onMemorySave: (key: MemoryKey, value: string) => void;
   onPrevStep: () => void;
   onNextStep: () => void;
 }
 
+/** Remount this component (key) whenever the question changes: all state starts fresh. */
 export function GuidedFillScreen({
   lang,
   form,
@@ -83,256 +65,179 @@ export function GuidedFillScreen({
   skippedFields,
   demoMode,
   hasSarvam,
+  memory,
   onChangeAnswer,
   onMarkSkipped,
   onRecordAiEvent,
+  onMemoryConsent,
+  onMemorySave,
   onPrevStep,
   onNextStep,
 }: GuidedFillScreenProps) {
-  const t = UI_TEXT[lang];
+  const t = getUiText(lang);
+  const meta = getLanguageMeta(lang);
   const field: FormField = form.fields[stepIndex];
   const currentValue = answers[field.id] ?? "";
   const isSkipped = Boolean(skippedFields[field.id]);
+  const hasExisting = Boolean(currentValue.trim());
 
-  const [stage, setStage] = useState<GuidedStage>("ask");
-  const [sensitiveChoice, setSensitiveChoice] =
-    useState<SensitiveChoice>("ask");
+  const [stage, setStage] = useState<Stage>(hasExisting ? "confirm" : "ask");
+  const [pendingConfirm, setPendingConfirm] = useState(hasExisting);
+  const [sensitiveChoice, setSensitiveChoice] = useState<SensitiveChoice>(
+    field.sensitive ? (hasExisting || isSkipped ? "manual" : "ask") : "ask"
+  );
+  const [askMemory, setAskMemory] = useState(false);
+  const [fromMemory, setFromMemory] = useState(false);
 
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakSource, setSpeakSource] = useState<SpeakSource>("none");
   const [slowMode, setSlowMode] = useState(false);
-  const [noKannadaVoice, setNoKannadaVoice] = useState(false);
+  const [noVoice, setNoVoice] = useState(false);
 
-  const [meaningOpen, setMeaningOpen] = useState(false);
+  const [meaning, setMeaning] = useState<string | null>(null);
   const [meaningLoading, setMeaningLoading] = useState(false);
-  const [meaningText, setMeaningText] = useState<{
-    kn: string;
-    en: string;
-  } | null>(null);
 
   const [isListening, setIsListening] = useState(false);
-  const [voiceLang, setVoiceLang] = useState<VoiceLangCode>(
-    lang === "kn" ? "kn-IN" : "en-IN"
-  );
   const [micError, setMicError] = useState<SpeechErrorReason | null>(null);
-  const [heardText, setHeardText] = useState("");
-  const [extractNote, setExtractNote] = useState<{
-    kn: string;
-    en: string;
-  } | null>(null);
-  const [errorMsg, setErrorMsg] = useState<{ kn: string; en: string } | null>(
-    null
-  );
-  const [pendingConfirm, setPendingConfirm] = useState(false);
-
-  const [showSensitive, setShowSensitive] = useState(false);
   const [micSupported, setMicSupported] = useState<boolean | null>(null);
+  const [heardText, setHeardText] = useState("");
+  const [showError, setShowError] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [showSensitive, setShowSensitive] = useState(false);
   const stopListeningRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     setMicSupported(isBrowserSpeechRecognitionSupported());
+    return () => {
+      stopListeningRef.current?.();
+      stopAllSpeech();
+    };
   }, []);
 
-  useEffect(() => {
-    setVoiceLang(lang === "kn" ? "kn-IN" : "en-IN");
-  }, [lang]);
+  const savedForField =
+    field.memoryKey && memory.consent === "granted" && !field.sensitive
+      ? memory.values[field.memoryKey]
+      : undefined;
 
-  useEffect(() => {
-    setErrorMsg(null);
-    setMicError(null);
-    setHeardText("");
-    setExtractNote(null);
-    setMeaningOpen(false);
-    setMeaningText(null);
-    setShowSensitive(false);
-    setNoKannadaVoice(false);
-    setIsListening(false);
-    stopListeningRef.current?.();
-    stopListeningRef.current = null;
-    stopAllSpeech();
-    setIsSpeaking(false);
-    setSpeakSource("none");
+  const progressPercent = Math.round(((stepIndex + 1) / form.fields.length) * 100);
+  const isLastStep = stepIndex === form.fields.length - 1;
+  const questionText = tx(field.question, lang);
+  const hintText = tx(field.hint, lang);
 
-    const hasExisting = Boolean((answers[field.id] ?? "").trim());
-    setPendingConfirm(hasExisting);
-    setStage(hasExisting ? "confirm" : "ask");
-
-    if (field.sensitive) {
-      setSensitiveChoice(hasExisting || skippedFields[field.id] ? "manual" : "ask");
-    } else {
-      setSensitiveChoice("ask");
-    }
-    // Reset per-field state only when switching field
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [field.id]);
-
-  const progressPercent = Math.round(
-    ((stepIndex + 1) / form.fields.length) * 100
-  );
-
-  function getQuestionSpeechText(): string {
-    return lang === "kn"
-      ? `${field.plainKannadaExplanation}. ${field.kannadaQuestion}`
-      : `${field.englishQuestion}. ${field.kannadaQuestion}`;
+  function speechText() {
+    return `${hintText}. ${questionText}`;
   }
 
-  async function playSpeech(textToSpeak: string, useSlow: boolean) {
+  async function playSpeech(text: string, slow: boolean) {
     if (isListening) {
       stopListeningRef.current?.();
       stopListeningRef.current = null;
       setIsListening(false);
     }
-
-    setNoKannadaVoice(false);
+    setNoVoice(false);
     await speakQuestion({
-      text: textToSpeak,
+      text,
       lang,
-      rate: useSlow ? 0.72 : 0.95,
+      rate: slow ? 0.72 : 0.95,
       hasSarvam,
       sensitive: field.sensitive,
       onStart: (source) => {
         setSpeakSource(source);
         setIsSpeaking(true);
       },
-      onEnd: () => {
-        setIsSpeaking(false);
-      },
-      onNoKannadaVoice: () => {
-        if (!hasSarvam) {
-          setNoKannadaVoice(true);
-        }
+      onEnd: () => setIsSpeaking(false),
+      onNoVoice: () => {
+        if (!hasSarvam) setNoVoice(true);
       },
     });
   }
 
-  function handleStopSpeaking() {
-    stopAllSpeech();
-    setIsSpeaking(false);
+  function handleSlower() {
+    const next = !slowMode;
+    setSlowMode(next);
+    void playSpeech(speechText(), next);
   }
 
-  function handleSlowerToggle() {
-    const nextSlow = !slowMode;
-    setSlowMode(nextSlow);
-    void playSpeech(getQuestionSpeechText(), nextSlow);
-  }
-
-  async function handleWhatDoesThisMean() {
+  async function handleWhatMeans() {
     setStage("explain");
-    setMeaningOpen(true);
     setMeaningLoading(true);
+    const localText = explainFieldLocally({ hint: hintText, why: field.why ? tx(field.why, lang) : undefined });
 
-    try {
-      const res = await fetch("/api/assist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "explain",
-          fieldId: field.id,
-          englishLabel: field.englishLabel,
-          kannadaQuestion: field.kannadaQuestion,
-          plainKannadaExplanation: field.plainKannadaExplanation,
-          validationMessageKn: field.validation.messageKn,
-          validationMessageEn: field.validation.messageEn,
-          sampleValue: field.demoSamples?.[0]?.value,
-        }),
-      });
-
-      if (res.ok) {
-        const data = (await res.json()) as {
-          demoMode?: boolean;
-          explanationKn?: string;
-          explanationEn?: string;
-        };
-        if (data.explanationKn && data.explanationEn) {
-          setMeaningText({
-            kn: data.explanationKn,
-            en: data.explanationEn,
-          });
-          onRecordAiEvent({
-            id: `${field.id}-explain-${Date.now()}`,
-            fieldId: field.id,
-            fieldLabel: field.englishLabel,
+    if (!field.sensitive) {
+      try {
+        const res = await fetch("/api/assist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
             action: "explain",
-            mode: data.demoMode ? "demo" : "live",
-            summary: "Asked: What does this mean?",
-            timestamp: new Date().toLocaleTimeString(),
-          });
-          setMeaningLoading(false);
-          return;
+            lang,
+            fieldId: field.id,
+            label: field.label.en,
+            question: questionText,
+            hint: hintText,
+            sensitive: false,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { demoMode?: boolean; explanation?: string };
+          if (data.explanation) {
+            setMeaning(data.explanation);
+            onRecordAiEvent({
+              id: `${field.id}-explain-${Date.now()}`,
+              fieldId: field.id,
+              fieldLabel: field.label.en,
+              action: "explain",
+              mode: "live",
+              summary: "Asked: What does this mean?",
+              timestamp: new Date().toLocaleTimeString(),
+            });
+            setMeaningLoading(false);
+            return;
+          }
+        } else if (res.status === 429) {
+          setNotice(t.rateLimited);
         }
+      } catch {
+        // fall back to the built-in explanation
       }
-    } catch {
-      // Fallback to simple local rules
     }
-
-    const local = explainFieldWithSimpleRules({
-      englishLabel: field.englishLabel,
-      plainKannadaExplanation: field.plainKannadaExplanation,
-      validationMessageKn: field.validation.messageKn,
-      validationMessageEn: field.validation.messageEn,
-      sampleValue: field.demoSamples?.[0]?.value,
-    });
-    setMeaningText({ kn: local.explanationKn, en: local.explanationEn });
+    setMeaning(localText);
     setMeaningLoading(false);
   }
 
-  function applyExtractedAndValidate(
-    extracted: string,
-    note?: { kn: string; en: string }
-  ) {
+  function applyValue(value: string, fromSaved = false) {
     onMarkSkipped(field.id, false);
-    onChangeAnswer(field.id, extracted);
-    if (note) setExtractNote(note);
-
+    onChangeAnswer(field.id, value);
+    setFromMemory(fromSaved);
     setStage("validate");
-    const check = validateFieldValue(field, extracted);
-    if (!check.valid) {
-      setErrorMsg({
-        kn: check.errorKn ?? field.validation.messageKn,
-        en: check.errorEn ?? field.validation.messageEn,
-      });
+    if (!validateFieldValue(field, value).valid) {
+      setShowError(true);
       setPendingConfirm(false);
       return;
     }
-
-    setErrorMsg(null);
+    setShowError(false);
     setPendingConfirm(true);
     setStage("confirm");
   }
 
-  async function processSpokenTranscript(
-    transcript: string,
-    fallbackValue?: string
-  ) {
-    setErrorMsg(null);
+  async function processTranscript(transcript: string, fallbackValue?: string) {
+    setShowError(false);
     setMicError(null);
+    setStage("extract");
 
-    // Sensitive fields: ALWAYS parse digits on-device ONLY, mask on screen, never call AI
+    // Private fields: digits are read on this device only, masked, never sent anywhere.
     if (field.sensitive) {
-      setStage("extract");
-      const parsedDigits = parseDigitsOnDevice(transcript);
-      setHeardText(
-        parsedDigits
-          ? maskSensitiveValue(parsedDigits, field.type)
-          : "••••"
-      );
-      applyExtractedAndValidate(parsedDigits, {
-        kn: "ಫೋನ್ ಒಳಗೆ ಅಂಕಿಗಳನ್ನು ಮಾತ್ರ ತೆಗೆದುಕೊಂಡು ಮರೆಮಾಡಲಾಗಿದೆ.",
-        en: "Parsed digits on device only and masked them.",
-      });
+      const digits = parseDigitsOnDevice(transcript);
+      setHeardText(digits ? maskSensitiveValue(digits, field.type) : "••••");
+      applyValue(digits);
       return;
     }
 
     setHeardText(transcript);
-    setStage("extract");
 
-    // Hard PII check even on non-sensitive fields
     if (containsSensitivePII(transcript)) {
-      const localDigits = parseDigitsOnDevice(transcript);
-      applyExtractedAndValidate(fallbackValue || localDigits, {
-        kn: "ಸುರಕ್ಷತೆಗಾಗಿ ಫೋನ್ ಒಳಗೆ ಮಾತ್ರ ಸಂಸ್ಕರಿಸಲಾಗಿದೆ.",
-        en: "Processed locally for privacy safety.",
-      });
+      setNotice(t.localBody);
+      applyValue(fallbackValue || parseDigitsOnDevice(transcript));
       return;
     }
 
@@ -342,58 +247,44 @@ export function GuidedFillScreen({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "extract",
+          lang,
           fieldId: field.id,
-          englishLabel: field.englishLabel,
+          label: field.label.en,
           fieldType: field.type,
           sensitive: false,
           transcript,
-          options: field.options,
+          options: field.options?.map((o) => ({ value: o.value, labelEn: o.label.en })),
         }),
       });
-
       if (res.ok) {
-        const data = (await res.json()) as {
-          demoMode?: boolean;
-          extractedValue?: string;
-          noteKn?: string;
-          noteEn?: string;
-        };
-        const value =
-          fallbackValue && data.demoMode
-            ? fallbackValue
-            : data.extractedValue || fallbackValue || transcript;
+        const data = (await res.json()) as { demoMode?: boolean; extractedValue?: string };
+        const value = fallbackValue && data.demoMode ? fallbackValue : data.extractedValue || fallbackValue || transcript;
         onRecordAiEvent({
           id: `${field.id}-extract-${Date.now()}`,
           fieldId: field.id,
-          fieldLabel: field.englishLabel,
+          fieldLabel: field.label.en,
           action: "extract",
           mode: data.demoMode ? "demo" : "live",
           summary: transcript,
           timestamp: new Date().toLocaleTimeString(),
         });
-        applyExtractedAndValidate(value, {
-          kn: data.noteKn ?? "ಧ್ವನಿಯಿಂದ ಉತ್ತರವನ್ನು ತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ.",
-          en: data.noteEn ?? "Extracted value from speech.",
-        });
+        applyValue(value);
         return;
       }
+      if (res.status === 429) setNotice(t.rateLimited);
     } catch {
-      // Fall back locally to simple rules
+      // fall back to local rules
     }
 
     const local = extractFieldWithSimpleRules(transcript, {
       fieldId: field.id,
       fieldType: field.type,
-      englishLabel: field.englishLabel,
       options: field.options,
     });
-    applyExtractedAndValidate(fallbackValue || local.value, {
-      kn: local.noteKn,
-      en: local.noteEn,
-    });
+    applyValue(fallbackValue || local.value);
   }
 
-  function handleMicToggle() {
+  function handleMic() {
     if (micSupported === false) return;
     if (field.sensitive && sensitiveChoice !== "voice") return;
 
@@ -406,102 +297,93 @@ export function GuidedFillScreen({
 
     stopAllSpeech();
     setIsSpeaking(false);
-    setErrorMsg(null);
+    setShowError(false);
     setMicError(null);
+    setNotice(null);
     setPendingConfirm(false);
     setStage("listen");
     setIsListening(true);
 
     stopListeningRef.current = startBrowserSpeechRecognition({
-      voiceLang,
-      onTranscript: (transcript) => {
-        void processSpokenTranscript(transcript);
-      },
+      voiceLang: meta.stt,
+      onTranscript: (transcript) => void processTranscript(transcript),
       onError: (reason) => {
         setMicError(reason);
         setIsListening(false);
       },
-      onEnd: () => {
-        setIsListening(false);
-      },
+      onEnd: () => setIsListening(false),
     });
   }
 
-  function getMicErrorMessage(reason: SpeechErrorReason): string {
+  function micErrorMessage(reason: SpeechErrorReason): string {
     switch (reason) {
       case "denied":
-        return t.micDeniedMsg;
+        return t.micDenied;
       case "silence":
-        return t.micSilenceMsg;
+        return t.micSilence;
       case "audio-capture":
-        return t.micCaptureMsg;
+        return t.micCapture;
       case "network":
-        return t.micNetworkMsg;
+        return t.micNetwork;
       case "unsupported":
         return t.micUnavailable;
       default:
-        return t.micUnknownMsg;
+        return t.micUnknown;
     }
   }
 
-  function handleNextOrReview() {
-    // Sensitive field intentionally left for later can proceed cleanly
+  function handleContinue() {
     if (field.sensitive && isSkipped && !currentValue.trim()) {
       onNextStep();
       return;
     }
-
     setStage("validate");
-    const result = validateFieldValue(field, currentValue);
-    if (!result.valid) {
-      setErrorMsg({
-        kn: result.errorKn ?? field.validation.messageKn,
-        en: result.errorEn ?? field.validation.messageEn,
-      });
+    if (!validateFieldValue(field, currentValue).valid) {
+      setShowError(true);
       setPendingConfirm(false);
       return;
     }
-
-    setErrorMsg(null);
+    setShowError(false);
     onMarkSkipped(field.id, false);
+
+    if (field.memoryKey && !field.sensitive && currentValue.trim()) {
+      if (memory.consent === "unknown" && sanitizeMemoryValue(field.memoryKey, currentValue)) {
+        setAskMemory(true); // ask permission before anything is remembered
+        return;
+      }
+      if (memory.consent === "granted") onMemorySave(field.memoryKey, currentValue);
+    }
+    onNextStep();
+  }
+
+  function handleMemoryChoice(consent: MemoryConsent) {
+    onMemoryConsent(consent);
+    if (consent === "granted" && field.memoryKey) onMemorySave(field.memoryKey, currentValue);
+    setAskMemory(false);
     onNextStep();
   }
 
   function handleLeaveForLater() {
     onChangeAnswer(field.id, "");
     onMarkSkipped(field.id, true);
-    setErrorMsg(null);
+    setShowError(false);
     setPendingConfirm(false);
     onNextStep();
   }
 
-  function formatConfirmDisplay(): string {
+  function displayValue(): string {
     if (!currentValue) return "—";
-    if (field.sensitive) {
-      return showSensitive
-        ? currentValue
-        : maskSensitiveValue(currentValue, field.type);
-    }
+    if (field.sensitive) return showSensitive ? currentValue : maskSensitiveValue(currentValue, field.type);
     if (field.type === "select" && field.options) {
       const opt = field.options.find((o) => o.value === currentValue);
-      if (opt) {
-        return lang === "kn"
-          ? `${opt.labelKn} (${opt.labelEn})`
-          : `${opt.labelEn} (${opt.labelKn})`;
-      }
+      if (opt) return tx(opt.label, lang);
     }
     return currentValue;
   }
 
-  const isLastStep = stepIndex === form.fields.length - 1;
-  const speakSourceLabel =
-    speakSource === "sarvam-cache"
-      ? t.speakingSarvamCacheBadge
-      : speakSource === "sarvam-live"
-        ? t.speakingSarvamLiveBadge
-        : t.speakingBrowserBadge;
-
-  const flowSteps: { key: GuidedStage; label: string }[] = [
+  const sourceLabel =
+    speakSource === "sarvam-cache" || speakSource === "sarvam-live" ? "Sarvam" : "Browser";
+  const flow: { key: Stage; label: string }[] = [
     { key: "explain", label: t.flowExplain },
     { key: "ask", label: t.flowAsk },
     { key: "listen", label: t.flowListen },
@@ -509,696 +391,366 @@ export function GuidedFillScreen({
     { key: "validate", label: t.flowValidate },
     { key: "confirm", label: t.flowConfirm },
   ];
+  const sensitiveGate = field.sensitive && sensitiveChoice !== "voice";
 
   return (
-    <section className="flex flex-col gap-5">
-      {/* Progress & 6-Step Guided Flow Strip */}
-      <div className="rounded-2xl border-2 border-slate-900 bg-white p-4 shadow-sm">
-        <div className="flex items-center justify-between text-base font-extrabold text-slate-900">
-          <span>{lang === "kn" ? form.titleKn : form.titleEn}</span>
-          <span className="rounded-full bg-slate-900 px-3 py-1 text-sm text-white">
-            {t.stepPrefix} {stepIndex + 1} {t.ofText} {form.fields.length}
+    <section className="mx-auto flex max-w-3xl flex-col gap-5">
+      {/* Progress */}
+      <div className="card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[var(--navy-900)]">
+          <span>{tx(form.title, lang)}</span>
+          <span className="chip bg-[var(--navy-700)] text-white">
+            {fmt(t.stepOf, { n: stepIndex + 1, total: form.fields.length })}
           </span>
         </div>
         <div
-          className="mt-3 h-4 w-full overflow-hidden rounded-full border border-slate-400 bg-slate-200"
+          className="mt-3 h-3 w-full overflow-hidden rounded-full bg-[var(--navy-100)]"
           role="progressbar"
           aria-valuenow={progressPercent}
           aria-valuemin={0}
           aria-valuemax={100}
         >
-          <div
-            className="h-full bg-emerald-700 transition-all duration-300"
-            style={{ width: `${progressPercent}%` }}
-          />
+          <div className="h-full bg-[var(--navy-600)] transition-all" style={{ width: `${progressPercent}%` }} />
         </div>
-
-        <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Guided steps">
-          {flowSteps.map((s) => {
-            const active = stage === s.key;
-            return (
-              <span
-                key={s.key}
-                className={`rounded-lg px-2 py-1 text-xs font-extrabold ${
-                  active
-                    ? "bg-emerald-800 text-white"
-                    : "bg-slate-100 text-slate-700"
-                }`}
-              >
-                {s.label}
-              </span>
-            );
-          })}
+        <div className="mt-3 flex flex-wrap gap-1.5" aria-hidden="true">
+          {flow.map((s) => (
+            <span
+              key={s.key}
+              className={`chip ${stage === s.key ? "bg-[var(--navy-700)] text-white" : "bg-[var(--navy-50)] text-[var(--ink-soft)]"}`}
+            >
+              {s.label}
+            </span>
+          ))}
         </div>
       </div>
 
-      {/* Main Question Card */}
-      <div className="rounded-3xl border-2 border-slate-900 bg-white p-5 shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-lg bg-slate-100 px-3 py-1 text-sm font-extrabold text-slate-800">
-            {field.englishLabel}
+      <div className="card overflow-hidden">
+        <div className="card-head flex flex-wrap items-center justify-between gap-2">
+          <span>{field.label.en}</span>
+          <span className="flex gap-2">
+            {isSkipped && !currentValue && <span className="chip bg-slate-200 text-slate-800">{t.laterBadge}</span>}
+            {field.required && <span className="chip bg-amber-100 text-amber-950">{t.requiredBadge}</span>}
           </span>
-          <div className="flex items-center gap-2">
-            {isSkipped && !currentValue && (
-              <span className="rounded-lg bg-slate-200 px-2.5 py-1 text-xs font-extrabold text-slate-800">
-                {t.leftForLaterBadge}
-              </span>
-            )}
-            {field.required && (
-              <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-amber-950">
-                {lang === "kn" ? "ಅಗತ್ಯವಿದೆ" : "Required"}
-              </span>
-            )}
+        </div>
+
+        <div className="flex flex-col gap-4 p-5">
+          <h1 className="text-2xl font-extrabold leading-snug text-[var(--navy-900)] sm:text-3xl">{questionText}</h1>
+
+          <div className="flex items-start gap-3 rounded-xl bg-[var(--navy-50)] p-4">
+            <HelpCircle className="mt-0.5 h-6 w-6 shrink-0 text-[var(--navy-700)]" aria-hidden="true" />
+            <p className="text-lg">{hintText}</p>
           </div>
-        </div>
 
-        {/* Step 1: Plain Kannada Explanation FIRST */}
-        <div className="mt-4 flex items-start gap-3 rounded-2xl border-2 border-blue-900/30 bg-blue-50 p-4">
-          <HelpCircle
-            className="mt-0.5 h-6 w-6 shrink-0 text-blue-900"
-            aria-hidden="true"
-          />
-          <p className="text-lg font-semibold leading-relaxed text-slate-900">
-            {field.plainKannadaExplanation}
-          </p>
-        </div>
-
-        {/* Step 2: Ask One Question */}
-        <h1 className="mt-4 text-2xl font-extrabold leading-snug text-slate-950 sm:text-3xl">
-          {lang === "kn" ? field.kannadaQuestion : field.englishQuestion}
-        </h1>
-        <p className="mt-1 text-base font-bold text-slate-600">
-          {lang === "kn" ? field.englishQuestion : field.kannadaQuestion}
-        </p>
-
-        {/* Speaking Controls + "What does this mean?" */}
-        <div className="mt-4 rounded-2xl border-2 border-blue-900/30 bg-blue-50/50 p-3">
-          {isSpeaking && (
-            <div
-              role="status"
-              className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-blue-900 bg-blue-900 px-3 py-2 text-white"
-            >
-              <span className="flex items-center gap-2 text-base font-extrabold">
-                <Volume2 className="h-5 w-5 animate-pulse" aria-hidden="true" />
-                <span>{t.speakingNow}</span>
-                <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold">
-                  {speakSourceLabel}
-                </span>
-              </span>
-              <button
-                type="button"
-                onClick={handleStopSpeaking}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-sm font-extrabold text-blue-950"
-              >
-                <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                <span>{t.stopSpeakingBtn}</span>
-              </button>
+          {field.why && (
+            <div className="rounded-xl border border-[var(--line)] p-4">
+              <p className="text-sm font-extrabold text-[var(--navy-800)]">{t.whyTitle}</p>
+              <p className="text-[var(--ink-soft)]">{tx(field.why, lang)}</p>
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => void playSpeech(getQuestionSpeechText(), slowMode)}
-            className="flex min-h-[60px] w-full items-center justify-center gap-3 rounded-2xl border-2 border-slate-950 bg-blue-800 px-5 py-3 text-xl font-extrabold text-white shadow-sm hover:bg-blue-900 active:scale-[0.98]"
-          >
-            <Volume2 className="h-7 w-7" aria-hidden="true" />
-            <span>{isSpeaking ? t.speakingNow : t.listenBtn}</span>
-          </button>
-
-          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => void playSpeech(getQuestionSpeechText(), slowMode)}
-              className="flex min-h-[50px] items-center justify-center gap-2 rounded-xl border-2 border-slate-900 bg-white px-3 py-2 text-base font-extrabold text-slate-950 hover:bg-slate-100"
-            >
-              <RotateCw className="h-5 w-5" aria-hidden="true" />
-              <span>{t.repeatBtn}</span>
+          {/* Listening tools */}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void playSpeech(speechText(), slowMode)} className="btn btn-primary btn-sm">
+              <Volume2 className="h-5 w-5" aria-hidden="true" />
+              {t.listenBtn}
             </button>
-
+            <button type="button" onClick={() => void playSpeech(speechText(), slowMode)} className="btn btn-ghost btn-sm">
+              <RotateCw className="h-4 w-4" aria-hidden="true" />
+              {t.repeatBtn}
+            </button>
             <button
               type="button"
-              onClick={handleSlowerToggle}
+              onClick={handleSlower}
               aria-pressed={slowMode}
-              className={`flex min-h-[50px] items-center justify-center gap-2 rounded-xl border-2 px-3 py-2 text-base font-extrabold ${
-                slowMode
-                  ? "border-blue-950 bg-blue-200 text-blue-950"
-                  : "border-slate-900 bg-white text-slate-950 hover:bg-slate-100"
-              }`}
+              className={`btn btn-sm ${slowMode ? "btn-primary" : "btn-ghost"}`}
             >
-              <Gauge className="h-5 w-5" aria-hidden="true" />
-              <span>
-                {t.slowerBtn} {slowMode ? "(0.7x)" : ""}
-              </span>
+              <Gauge className="h-4 w-4" aria-hidden="true" />
+              {t.slowerBtn}
             </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void handleWhatDoesThisMean()}
-            className="mt-2.5 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-900 bg-amber-100 px-4 py-2 text-base font-extrabold text-slate-950 hover:bg-amber-200"
-          >
-            <MessageCircleQuestion className="h-5 w-5" aria-hidden="true" />
-            <span>{t.whatMeansBtn}</span>
-          </button>
-
-          {meaningOpen && (
-            <div className="mt-3 rounded-xl border-2 border-amber-900 bg-white p-3.5">
-              <p className="text-xs font-extrabold uppercase text-amber-900">
-                {t.whatMeansTitle}
-              </p>
-              {meaningLoading ? (
-                <p className="mt-1 text-base font-bold text-slate-700">
-                  {t.whatMeansLoading}
-                </p>
-              ) : (
-                meaningText && (
-                  <div className="mt-1 flex flex-col gap-2">
-                    <p className="text-lg font-bold leading-snug text-slate-950">
-                      {lang === "kn" ? meaningText.kn : meaningText.en}
-                    </p>
-                    <p className="text-sm font-semibold text-slate-600">
-                      {lang === "kn" ? meaningText.en : meaningText.kn}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void playSpeech(
-                          lang === "kn" ? meaningText.kn : meaningText.en,
-                          slowMode
-                        )
-                      }
-                      className="inline-flex min-h-[42px] w-fit items-center gap-2 rounded-lg border border-slate-900 bg-slate-100 px-3 py-1.5 text-sm font-extrabold text-slate-950"
-                    >
-                      <Volume2 className="h-4 w-4" aria-hidden="true" />
-                      <span>{t.listenBtn}</span>
-                    </button>
-                  </div>
-                )
-              )}
-            </div>
-          )}
-
-          {noKannadaVoice && (
-            <p className="mt-2.5 rounded-xl border border-amber-800 bg-amber-50 p-2.5 text-sm font-bold text-amber-950">
-              {t.noKannadaVoiceHint}
-            </p>
-          )}
-        </div>
-
-        {/* SENSITIVE FIELD FLOW: 1) Explain why needed + Yes/No browser voice warning */}
-        {field.sensitive ? (
-          <div className="mt-5 flex flex-col gap-4">
-            <div className="rounded-2xl border-2 border-emerald-900 bg-emerald-50 p-4">
-              <div className="flex items-start gap-3">
-                <LockKeyhole
-                  className="mt-0.5 h-7 w-7 shrink-0 text-emerald-900"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-lg font-extrabold text-emerald-950">
-                    {t.localOnlyBannerTitle}
-                  </p>
-                  <p className="mt-1 text-base font-semibold text-emerald-900">
-                    {t.localOnlyBannerBody}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {sensitiveChoice === "ask" ? (
-              <div className="rounded-2xl border-2 border-amber-900 bg-amber-50 p-4">
-                <h2 className="text-lg font-extrabold text-slate-950">
-                  {t.whyNeededTitle}
-                </h2>
-                <p className="mt-1 text-lg font-semibold text-slate-900">
-                  {lang === "kn"
-                    ? (field.whyNeededKn ?? field.plainKannadaExplanation)
-                    : (field.whyNeededEn ?? field.englishQuestion)}
-                </p>
-
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-900 bg-white p-3">
-                  <ShieldAlert
-                    className="mt-0.5 h-6 w-6 shrink-0 text-amber-800"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="text-base font-extrabold text-slate-950">
-                      {t.sensitiveVoiceNoticeTitle}
-                    </p>
-                    <p className="mt-1 text-base font-semibold leading-snug text-slate-800">
-                      {t.sensitiveVoiceNoticeBody}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex flex-col gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setSensitiveChoice("voice")}
-                    className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-950 bg-amber-300 px-4 py-3 text-lg font-extrabold text-slate-950 hover:bg-amber-400"
-                  >
-                    <Mic className="h-6 w-6 shrink-0" aria-hidden="true" />
-                    <span>{t.sensitiveYesBtn}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSensitiveChoice("manual")}
-                    className="flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-white px-4 py-3 text-lg font-extrabold text-slate-950 hover:bg-slate-100"
-                  >
-                    <Keyboard className="h-6 w-6 shrink-0" aria-hidden="true" />
-                    <span>{t.sensitiveNoBtn}</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-4">
-                <button
-                  type="button"
-                  onClick={() => setSensitiveChoice("ask")}
-                  className="w-fit rounded-xl border border-slate-800 bg-slate-100 px-3 py-1.5 text-sm font-extrabold text-slate-900 hover:bg-slate-200"
-                >
-                  {t.changeSensitiveChoiceBtn}
-                </button>
-
-                {sensitiveChoice === "voice" && (
-                  <div className="rounded-2xl border-2 border-slate-900 bg-amber-50/70 p-4">
-                    <p className="mb-3 text-sm font-extrabold text-emerald-950">
-                      {t.sensitiveVoiceActiveNote}
-                    </p>
-
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-extrabold text-slate-800">
-                        {t.voiceLangLabel}
-                      </span>
-                      <div className="inline-flex rounded-xl border-2 border-slate-900 bg-white p-1">
-                        <button
-                          type="button"
-                          onClick={() => setVoiceLang("kn-IN")}
-                          className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-extrabold ${
-                            voiceLang === "kn-IN"
-                              ? "bg-slate-900 text-white"
-                              : "text-slate-800 hover:bg-slate-100"
-                          }`}
-                        >
-                          ಕನ್ನಡ (kn-IN)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setVoiceLang("en-IN")}
-                          className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-extrabold ${
-                            voiceLang === "en-IN"
-                              ? "bg-slate-900 text-white"
-                              : "text-slate-800 hover:bg-slate-100"
-                          }`}
-                        >
-                          English (en-IN)
-                        </button>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleMicToggle}
-                      disabled={micSupported === false}
-                      className={`flex min-h-[84px] w-full items-center justify-center gap-3 rounded-2xl border-2 border-slate-950 px-5 py-4 text-2xl font-extrabold shadow-md transition active:scale-[0.98] ${
-                        micSupported === false
-                          ? "cursor-not-allowed bg-slate-200 text-slate-600"
-                          : isListening
-                            ? "bg-red-700 text-white ring-4 ring-red-300"
-                            : "bg-amber-300 text-slate-950 hover:bg-amber-400"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
-                          isListening
-                            ? "animate-pulse bg-white text-red-700"
-                            : "bg-slate-950 text-amber-300"
-                        }`}
-                      >
-                        {micSupported === false ? (
-                          <MicOff className="h-7 w-7" aria-hidden="true" />
-                        ) : (
-                          <Mic className="h-7 w-7" aria-hidden="true" />
-                        )}
-                      </span>
-                      <span className="text-left leading-tight">
-                        {isListening ? t.listeningNow : t.speakAnswerBtn}
-                      </span>
-                    </button>
-
-                    {micSupported === false && (
-                      <p className="mt-3 rounded-xl border border-amber-900 bg-amber-100 p-3 text-sm font-bold text-amber-950">
-                        {t.micUnavailable}
-                      </p>
-                    )}
-
-                    {micError && micSupported !== false && (
-                      <div
-                        role="alert"
-                        className="mt-3 flex items-start gap-2 rounded-xl border-2 border-red-900 bg-red-50 p-3 text-base font-bold text-red-950"
-                      >
-                        <AlertCircle
-                          className="mt-0.5 h-5 w-5 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{getMicErrorMessage(micError)}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Sensitive Masked Input + Demo Practice Dummy + Leave for Later */}
-                {renderAnswerInput()}
-
-                <button
-                  type="button"
-                  onClick={handleLeaveForLater}
-                  className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-slate-100 px-4 py-3 text-lg font-extrabold text-slate-950 hover:bg-slate-200"
-                >
-                  <SkipForward className="h-5 w-5" aria-hidden="true" />
-                  <span>{t.leaveForLaterBtn}</span>
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          /* NON-SENSITIVE FIELD FLOW: Big Mic + Demo Voice Samples + Typing Fallback */
-          <div className="mt-5 flex flex-col gap-4">
-            <div className="rounded-2xl border-2 border-slate-900 bg-amber-50/60 p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-extrabold text-slate-800">
-                  {t.voiceLangLabel}
-                </span>
-                <div className="inline-flex rounded-xl border-2 border-slate-900 bg-white p-1">
-                  <button
-                    type="button"
-                    onClick={() => setVoiceLang("kn-IN")}
-                    className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-extrabold ${
-                      voiceLang === "kn-IN"
-                        ? "bg-slate-900 text-white"
-                        : "text-slate-800 hover:bg-slate-100"
-                    }`}
-                  >
-                    ಕನ್ನಡ (kn-IN)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVoiceLang("en-IN")}
-                    className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-extrabold ${
-                      voiceLang === "en-IN"
-                        ? "bg-slate-900 text-white"
-                        : "text-slate-800 hover:bg-slate-100"
-                    }`}
-                  >
-                    English (en-IN)
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleMicToggle}
-                disabled={micSupported === false}
-                className={`flex min-h-[84px] w-full items-center justify-center gap-3 rounded-2xl border-2 border-slate-950 px-5 py-4 text-2xl font-extrabold shadow-md transition active:scale-[0.98] ${
-                  micSupported === false
-                    ? "cursor-not-allowed bg-slate-200 text-slate-600"
-                    : isListening
-                      ? "bg-red-700 text-white ring-4 ring-red-300"
-                      : "bg-amber-300 text-slate-950 hover:bg-amber-400"
-                }`}
-              >
-                <span
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${
-                    isListening
-                      ? "animate-pulse bg-white text-red-700"
-                      : "bg-slate-950 text-amber-300"
-                  }`}
-                >
-                  {micSupported === false ? (
-                    <MicOff className="h-7 w-7" aria-hidden="true" />
-                  ) : (
-                    <Mic className="h-7 w-7" aria-hidden="true" />
-                  )}
-                </span>
-                <span className="text-left leading-tight">
-                  {isListening ? t.listeningNow : t.speakAnswerBtn}
-                </span>
-              </button>
-
-              {micSupported === false && (
-                <div
-                  role="status"
-                  className="mt-3 flex items-start gap-2 rounded-xl border border-amber-900 bg-amber-100 p-3 text-sm font-bold text-amber-950"
-                >
-                  <AlertCircle
-                    className="mt-0.5 h-5 w-5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{t.micUnavailable}</span>
-                </div>
-              )}
-
-              {micError && micSupported !== false && (
-                <div
-                  role="alert"
-                  className="mt-3 flex items-start gap-2 rounded-xl border-2 border-red-900 bg-red-50 p-3 text-base font-bold text-red-950"
-                >
-                  <AlertCircle
-                    className="mt-0.5 h-5 w-5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{getMicErrorMessage(micError)}</span>
-                </div>
-              )}
-            </div>
-
-            {renderAnswerInput()}
-          </div>
-        )}
-
-        {/* Heard Transcript Preview */}
-        {heardText && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-800 bg-emerald-50 p-3">
-            <CheckCircle2
-              className="mt-0.5 h-5 w-5 shrink-0 text-emerald-800"
-              aria-hidden="true"
-            />
-            <div className="text-base font-bold text-emerald-950">
-              <span className="block text-xs uppercase text-emerald-800">
-                {t.heardLabel}
-              </span>
-              <span>“{heardText}”</span>
-              {extractNote && (
-                <span className="mt-0.5 block text-sm font-semibold text-emerald-900">
-                  {lang === "kn" ? extractNote.kn : extractNote.en}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Step 6: Confirm Extracted & Validated Value */}
-        {pendingConfirm && currentValue.trim() && !errorMsg && (
-          <div className="mt-4 rounded-2xl border-2 border-emerald-950 bg-emerald-50 p-4 shadow-sm">
-            <p className="text-sm font-extrabold uppercase text-emerald-900">
-              {t.confirmCardTitle}
-            </p>
-            <p className="mt-1 break-words text-2xl font-extrabold text-slate-950">
-              {formatConfirmDisplay()}
-            </p>
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={handleNextOrReview}
-                className="flex min-h-[56px] items-center justify-center gap-2 rounded-xl border-2 border-slate-950 bg-emerald-800 px-4 py-2 text-lg font-extrabold text-white hover:bg-emerald-900"
-              >
-                <Check className="h-5 w-5" aria-hidden="true" />
-                <span>{t.confirmYesNextBtn}</span>
-              </button>
+            {isSpeaking && (
               <button
                 type="button"
                 onClick={() => {
-                  setPendingConfirm(false);
-                  setStage("listen");
+                  stopAllSpeech();
+                  setIsSpeaking(false);
                 }}
-                className="flex min-h-[56px] items-center justify-center gap-2 rounded-xl border-2 border-slate-900 bg-white px-4 py-2 text-lg font-extrabold text-slate-950 hover:bg-slate-100"
+                className="btn btn-danger btn-sm"
               >
-                <span>{t.confirmChangeBtn}</span>
+                <Square className="h-4 w-4" aria-hidden="true" />
+                {t.stopBtn}
               </button>
-            </div>
+            )}
+            {!field.sensitive && (
+              <button type="button" onClick={handleWhatMeans} className="btn btn-accent btn-sm">
+                <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                {t.whatMeansBtn}
+              </button>
+            )}
           </div>
-        )}
 
-        {/* Validation Error */}
-        {errorMsg && (
-          <div
-            role="alert"
-            className="mt-4 flex items-start gap-2 rounded-2xl border-2 border-red-900 bg-red-50 p-4 text-red-950"
-          >
-            <AlertCircle className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
-            <p className="text-lg font-extrabold">
-              {lang === "kn" ? errorMsg.kn : errorMsg.en}
+          {isSpeaking && (
+            <p className="text-sm font-bold text-[var(--navy-700)]" role="status">
+              {t.speakingNow} <span className="chip bg-[var(--navy-100)]">{sourceLabel}</span>
             </p>
-          </div>
-        )}
-      </div>
-
-      {/* Bottom Navigation Buttons */}
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={onPrevStep}
-          className="flex min-h-[64px] items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-white px-4 py-3 text-xl font-extrabold text-slate-950 hover:bg-slate-100"
-        >
-          <ArrowLeft className="h-6 w-6" aria-hidden="true" />
-          <span>{t.backBtn}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleNextOrReview}
-          className="flex min-h-[64px] items-center justify-center gap-2 rounded-2xl border-2 border-slate-950 bg-emerald-800 px-4 py-3 text-xl font-extrabold text-white shadow-sm hover:bg-emerald-900 active:scale-[0.98]"
-        >
-          <span>{isLastStep ? t.reviewBtn : t.nextBtn}</span>
-          <ArrowRight className="h-6 w-6" aria-hidden="true" />
-        </button>
-      </div>
-    </section>
-  );
-
-  function renderAnswerInput() {
-    return (
-      <>
-        {field.demoSamples && field.demoSamples.length > 0 && (
-          <div className="rounded-2xl border border-slate-300 bg-slate-50 p-3">
-            <p className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-slate-800">
-              <Sparkles className="h-4 w-4 text-blue-800" aria-hidden="true" />
-              <span>
-                {field.sensitive
-                  ? lang === "kn"
-                    ? "ಅಭ್ಯಾಸಕ್ಕೆ ಮಾದರಿ ಸಂಖ್ಯೆ ತುಂಬಿ (ಸ್ಥಳೀಯ ಮಾತ್ರ):"
-                    : "Tap a dummy practice number (stays local only):"
-                  : demoMode
-                    ? t.demoVoiceHint
-                    : lang === "kn"
-                      ? "ತ್ವರಿತ ಮಾದರಿ ಉತ್ತರ:"
-                      : "Quick sample answer:"}
-              </span>
+          )}
+          {meta.voiceBorrowed && (
+            <p className="text-sm text-[var(--ink-soft)]">
+              {fmt(t.voiceBorrowed, {
+                lang: meta.english,
+                voice: getLanguageMeta(meta.voiceBorrowed).english,
+              })}
             </p>
-            <div className="flex flex-wrap gap-2">
-              {field.demoSamples.map((sample) => (
-                <button
-                  key={sample.value}
-                  type="button"
-                  onClick={() => {
-                    if (field.sensitive) {
-                      void processSpokenTranscript(sample.value);
-                    } else {
-                      void processSpokenTranscript(
-                        sample.spokenTranscriptKn || sample.value,
-                        sample.value
-                      );
-                    }
-                  }}
-                  className="min-h-[48px] rounded-xl border-2 border-slate-900 bg-white px-4 py-2 text-base font-extrabold text-slate-950 hover:bg-amber-100"
-                >
-                  {lang === "kn" ? sample.labelKn : sample.labelEn}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div>
-          {field.type !== "select" && (
-            <label
-              htmlFor={`field-input-${field.id}`}
-              className="mb-2 flex items-center gap-2 text-sm font-extrabold text-slate-700"
-            >
-              <Keyboard className="h-4 w-4" aria-hidden="true" />
-              <span>{t.typingFallbackLabel}</span>
-            </label>
+          )}
+          {noVoice && (
+            <p className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-950">
+              {fmt(t.noVoiceHint, { lang: meta.english })}
+            </p>
           )}
 
-          {field.type === "select" && field.options ? (
-            <div className="flex flex-col gap-3">
-              {field.options.map((option) => {
-                const selected = currentValue === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => applyExtractedAndValidate(option.value)}
-                    className={`flex min-h-[60px] w-full items-center justify-between rounded-2xl border-2 px-5 py-3 text-left text-xl font-extrabold transition ${
-                      selected
-                        ? "border-emerald-950 bg-emerald-800 text-white"
-                        : "border-slate-900 bg-white text-slate-950 hover:bg-slate-100"
-                    }`}
-                  >
-                    <span>
-                      {lang === "kn" ? option.labelKn : option.labelEn}
-                    </span>
-                    <span className="text-sm font-bold opacity-85">
-                      {lang === "kn" ? option.labelEn : option.labelKn}
-                    </span>
-                  </button>
-                );
-              })}
+          {(meaning || meaningLoading) && (
+            <div className="rounded-xl border-2 border-[var(--amber-500)] bg-amber-50 p-4" role="status">
+              <p className="font-extrabold text-amber-950">{t.whatMeansTitle}</p>
+              {meaningLoading ? (
+                <p className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  {t.whatMeansLoading}
+                </p>
+              ) : (
+                <p className="text-lg">{meaning}</p>
+              )}
             </div>
-          ) : (
-            <div className="relative flex items-center gap-2">
-              <input
-                id={`field-input-${field.id}`}
-                type={
-                  field.sensitive && !showSensitive
-                    ? "password"
-                    : field.type === "number"
-                      ? "number"
-                      : "text"
-                }
-                inputMode={
-                  field.type === "number" ||
-                  field.type === "tel" ||
-                  field.type === "aadhaar" ||
-                  field.type === "bank_account" ||
-                  field.type === "otp"
-                    ? "numeric"
-                    : "text"
-                }
-                value={currentValue}
-                onChange={(e) => {
-                  onMarkSkipped(field.id, false);
-                  onChangeAnswer(field.id, e.target.value);
-                  setErrorMsg(null);
-                  setPendingConfirm(false);
-                }}
-                placeholder={t.typePlaceholder}
-                autoComplete="off"
-                className="min-h-[64px] w-full rounded-2xl border-2 border-slate-950 bg-white px-4 py-3 text-2xl font-extrabold text-slate-950 placeholder:text-slate-400"
-                aria-label={field.englishLabel}
-              />
-              {field.sensitive && (
-                <button
-                  type="button"
-                  onClick={() => setShowSensitive((prev) => !prev)}
-                  className="flex min-h-[64px] shrink-0 items-center gap-1.5 rounded-2xl border-2 border-slate-900 bg-slate-100 px-4 text-base font-extrabold text-slate-950"
-                  aria-label={showSensitive ? t.hideValue : t.showValue}
-                >
-                  {showSensitive ? (
-                    <EyeOff className="h-6 w-6" aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-6 w-6" aria-hidden="true" />
-                  )}
-                  <span className="hidden sm:inline">
-                    {showSensitive ? t.hideValue : t.showValue}
-                  </span>
+          )}
+
+          {notice && (
+            <p className="rounded-lg bg-amber-50 p-3 font-semibold text-amber-950" role="status">
+              {notice}
+            </p>
+          )}
+
+          {/* Saved memory shortcut */}
+          {savedForField && !hasExisting && !askMemory && (
+            <button
+              type="button"
+              onClick={() => applyValue(savedForField, true)}
+              className="btn btn-ghost justify-start"
+            >
+              <BookmarkCheck className="h-5 w-5 text-[var(--green-700)]" aria-hidden="true" />
+              {fmt(t.memUse, { value: savedForField })}
+            </button>
+          )}
+
+          {/* Private-field gate */}
+          {field.sensitive && (
+            <div className="rounded-xl border-2 border-[var(--navy-700)] bg-[var(--navy-50)] p-4">
+              <p className="flex items-center gap-2 font-extrabold text-[var(--navy-900)]">
+                <LockKeyhole className="h-5 w-5" aria-hidden="true" />
+                {t.localTitle}
+              </p>
+              <p>{t.localBody}</p>
+              {sensitiveChoice === "ask" && (
+                <div className="mt-3 flex flex-col gap-2">
+                  <p className="flex items-start gap-2 font-bold">
+                    <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--amber-600)]" aria-hidden="true" />
+                    {t.sensTitle}
+                  </p>
+                  <p>{t.sensBody}</p>
+                  <button type="button" onClick={() => setSensitiveChoice("voice")} className="btn btn-primary">
+                    <Mic className="h-5 w-5" aria-hidden="true" />
+                    {t.sensYes}
+                  </button>
+                  <button type="button" onClick={() => setSensitiveChoice("manual")} className="btn btn-ghost">
+                    <Keyboard className="h-5 w-5" aria-hidden="true" />
+                    {t.sensNo}
+                  </button>
+                </div>
+              )}
+              {sensitiveChoice === "voice" && <p className="mt-2 text-sm font-bold">{t.sensActive}</p>}
+              {sensitiveChoice !== "ask" && (
+                <button type="button" onClick={() => setSensitiveChoice("ask")} className="mt-2 text-sm font-bold underline">
+                  {t.changeChoice}
                 </button>
               )}
             </div>
           )}
+
+          {/* Microphone */}
+          {!sensitiveGate && (
+            <div className="flex flex-col gap-2">
+              {micSupported !== false && (
+                <button
+                  type="button"
+                  onClick={handleMic}
+                  className={`btn min-h-[68px] text-xl ${isListening ? "btn-danger" : "btn-primary"}`}
+                  aria-pressed={isListening}
+                >
+                  {isListening ? <Square className="h-6 w-6" aria-hidden="true" /> : <Mic className="h-6 w-6" aria-hidden="true" />}
+                  {isListening ? t.listeningNow : t.tapMic}
+                </button>
+              )}
+              {micSupported === false && <p className="font-semibold text-[var(--amber-600)]">{t.micUnavailable}</p>}
+              {micError && (
+                <p role="alert" className="rounded-lg bg-red-50 p-3 font-semibold text-red-800">
+                  {micErrorMessage(micError)}
+                </p>
+              )}
+              {heardText && (
+                <p className="text-lg">
+                  <span className="font-bold">{t.heardLabel}</span> {heardText}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Demo samples */}
+          {!sensitiveGate && field.demoSamples && field.demoSamples.length > 0 && (
+            <div className="rounded-xl border border-dashed border-[var(--navy-600)] p-3">
+              <p className="mb-2 text-sm font-bold text-[var(--ink-soft)]">{t.demoHint}</p>
+              <div className="flex flex-wrap gap-2">
+                {field.demoSamples.map((s) => (
+                  <button
+                    key={s.value}
+                    type="button"
+                    onClick={() => void processTranscript(s.transcript, s.value)}
+                    className="btn btn-ghost btn-sm"
+                  >
+                    {field.sensitive ? maskSensitiveValue(s.value, field.type) : field.type === "select" ? tx(field.options?.find((o) => o.value === s.value)?.label, lang) : s.value}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Typing / selecting */}
+          {!(field.sensitive && sensitiveChoice === "ask") && (
+            <div className="flex flex-col gap-2">
+              <label htmlFor="answer-input" className="font-bold text-[var(--navy-800)]">
+                {t.typeLabel}
+              </label>
+              {field.type === "select" && field.options ? (
+                <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={field.label.en}>
+                  {field.options.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={currentValue === o.value}
+                      onClick={() => applyValue(o.value)}
+                      className={`btn justify-start ${currentValue === o.value ? "btn-primary" : "btn-ghost"}`}
+                    >
+                      {currentValue === o.value && <Check className="h-5 w-5" aria-hidden="true" />}
+                      {tx(o.label, lang)}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    id="answer-input"
+                    type={field.sensitive && !showSensitive ? "password" : "text"}
+                    inputMode={["tel", "number", "aadhaar", "bank_account", "otp"].includes(field.type) ? "numeric" : "text"}
+                    value={currentValue}
+                    onChange={(e) => {
+                      onMarkSkipped(field.id, false);
+                      onChangeAnswer(field.id, e.target.value);
+                      setFromMemory(false);
+                      setShowError(false);
+                      setPendingConfirm(false);
+                    }}
+                    placeholder={t.typePh}
+                    autoComplete="off"
+                    className="field-input"
+                  />
+                  {field.sensitive && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSensitive((p) => !p)}
+                      className="btn btn-ghost shrink-0"
+                      aria-label={showSensitive ? t.hideV : t.showV}
+                    >
+                      {showSensitive ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {showError && (
+            <p role="alert" className="rounded-lg bg-red-50 p-3 text-lg font-bold text-red-800">
+              {tx(field.error, lang)}
+            </p>
+          )}
+
+          {/* Memory permission */}
+          {askMemory && (
+            <div className="rounded-xl border-2 border-[var(--navy-700)] bg-[var(--navy-50)] p-4" role="dialog" aria-label={t.memAskTitle}>
+              <p className="flex items-center gap-2 text-lg font-extrabold text-[var(--navy-900)]">
+                <BookmarkCheck className="h-5 w-5" aria-hidden="true" />
+                {t.memAskTitle}
+              </p>
+              <p className="my-2">{t.memAskBody}</p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button type="button" onClick={() => handleMemoryChoice("granted")} className="btn btn-primary">
+                  {t.memYes}
+                </button>
+                <button type="button" onClick={() => handleMemoryChoice("declined")} className="btn btn-ghost">
+                  {t.memNo}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Confirm */}
+          {pendingConfirm && !askMemory && !showError && (
+            <div className="rounded-xl border-2 border-[var(--green-700)] bg-green-50 p-4" role="status">
+              <p className="font-extrabold text-green-900">{t.confirmTitle}</p>
+              <p className="my-1 text-2xl font-extrabold text-[var(--ink)]">{displayValue()}</p>
+              {fromMemory && <span className="chip bg-green-100 text-green-900">{t.savedBadge}</span>}
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button type="button" onClick={handleContinue} className="btn btn-primary">
+                  <Check className="h-5 w-5" aria-hidden="true" />
+                  {t.confirmYes}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingConfirm(false);
+                    setStage("ask");
+                    onChangeAnswer(field.id, "");
+                    setHeardText("");
+                  }}
+                  className="btn btn-ghost"
+                >
+                  {t.confirmChange}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      </>
-    );
-  }
+      </div>
+
+      {/* Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={onPrevStep} className="btn btn-ghost">
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          {t.backBtn}
+        </button>
+        <div className="flex flex-wrap gap-2">
+          {field.sensitive && (
+            <button type="button" onClick={handleLeaveForLater} className="btn btn-ghost">
+              <SkipForward className="h-5 w-5" aria-hidden="true" />
+              {t.laterBtn}
+            </button>
+          )}
+          {!pendingConfirm && !askMemory && (
+            <button type="button" onClick={handleContinue} className="btn btn-primary">
+              {isLastStep ? t.reviewBtn : t.nextBtn}
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+      {demoMode && <span className="sr-only">demo</span>}
+    </section>
+  );
 }

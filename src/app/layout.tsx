@@ -1,22 +1,24 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Sahaaya — Sample Voice-First Form Helper",
+  title: "Sahaaya (ಸಹಾಯ) — Practice Voice Form Helper",
   description:
-    "Mobile-first Kannada voice helper for practicing sample forms safely in Demo Mode.",
+    "A practice demo that helps people fill forms by voice in Kannada, Hindi, Telugu, Tamil, Malayalam, Tulu, Bhojpuri or English. Not an official service.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#12294a",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="kn">
-      <body className="min-h-screen bg-[#f8faf8] text-slate-950 antialiased">
-        {children}
-      </body>
+      <body className="min-h-screen antialiased">{children}</body>
     </html>
   );
 }

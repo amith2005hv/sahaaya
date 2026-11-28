@@ -1,91 +1,86 @@
 "use client";
 
-import {
-  ArrowRight,
-  FileCheck2,
-  LockKeyhole,
-  ShieldCheck,
-  Volume2,
-} from "lucide-react";
-import { UI_TEXT } from "@/lib/i18n";
+import { Camera, ClipboardCheck, Ear, Lock, Mic, Printer, ScrollText, UserCheck } from "lucide-react";
+import { HeroScene, ShieldArt } from "@/components/Illustrations";
+import { getUiText } from "@/lib/i18n";
 import type { Language } from "@/types/form";
 
 interface HomeScreenProps {
   lang: Language;
   onStart: () => void;
-  onOpenPrivacy: () => void;
+  onScan: () => void;
 }
 
-export function HomeScreen({ lang, onStart, onOpenPrivacy }: HomeScreenProps) {
-  const t = UI_TEXT[lang];
+export function HomeScreen({ lang, onStart, onScan }: HomeScreenProps) {
+  const t = getUiText(lang);
+  const steps = [
+    { icon: Ear, title: t.how1T, body: t.how1D },
+    { icon: Mic, title: t.how2T, body: t.how2D },
+    { icon: ClipboardCheck, title: t.how3T, body: t.how3D },
+    { icon: Printer, title: t.how4T, body: t.how4D },
+  ];
+  const promises = [
+    { icon: ScrollText, text: t.promise1 },
+    { icon: Lock, text: t.promise2 },
+    { icon: UserCheck, text: t.promise3 },
+  ];
 
   return (
-    <section className="flex flex-col gap-6">
-      <div className="rounded-3xl border-2 border-slate-900 bg-white p-6 shadow-md">
-        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-900 bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-950">
-          <span>{t.sampleBadge}</span>
+    <div className="flex flex-col gap-8">
+      <section className="card grid items-center gap-6 overflow-hidden p-5 md:grid-cols-2 md:p-8">
+        <div className="flex flex-col gap-4">
+          <h1 className="text-3xl font-extrabold leading-tight text-[var(--navy-900)] md:text-4xl">
+            {t.heroTitle}
+          </h1>
+          <p className="text-lg text-[var(--ink-soft)]">{t.heroSubtitle}</p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={onStart} className="btn btn-primary min-h-[60px] px-7 text-xl">
+              <Mic className="h-6 w-6" aria-hidden="true" />
+              {t.startBtn}
+            </button>
+            <button type="button" onClick={onScan} className="btn btn-ghost min-h-[60px]">
+              <Camera className="h-5 w-5" aria-hidden="true" />
+              {t.scanBtn}
+            </button>
+          </div>
         </div>
+        <HeroScene className="h-auto w-full rounded-2xl" />
+      </section>
 
-        <h1 className="text-3xl font-extrabold leading-snug text-slate-950 sm:text-4xl">
-          {t.homeTitle}
-        </h1>
-        <p className="mt-3 text-xl font-medium leading-relaxed text-slate-800">
-          {t.homeSubtitle}
-        </p>
-
-        <button
-          type="button"
-          onClick={onStart}
-          className="mt-6 flex min-h-[68px] w-full items-center justify-center gap-3 rounded-2xl border-2 border-slate-950 bg-emerald-800 px-6 py-4 text-2xl font-extrabold text-white shadow-md transition hover:bg-emerald-900 active:scale-[0.98]"
-        >
-          <span>{t.startButton}</span>
-          <ArrowRight className="h-8 w-8" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="rounded-3xl border-2 border-slate-900 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-xl font-extrabold text-slate-950">
-          {t.howItWorksTitle}
+      <section aria-labelledby="how-title">
+        <h2 id="how-title" className="mb-3 text-2xl font-extrabold text-[var(--navy-900)]">
+          {t.howTitle}
         </h2>
+        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map(({ icon: Icon, title, body }, i) => (
+            <li key={title} className="card flex flex-col gap-2 p-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--navy-100)] text-[var(--navy-700)]">
+                  <Icon className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <span className="text-sm font-extrabold text-[var(--amber-600)]">{i + 1}</span>
+              </div>
+              <h3 className="text-lg font-extrabold text-[var(--navy-900)]">{title}</h3>
+              <p className="text-[var(--ink-soft)]">{body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-        <ul className="flex flex-col gap-4">
-          <li className="flex items-start gap-3 rounded-2xl border border-slate-300 bg-slate-50 p-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-900 text-white">
-              <Volume2 className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <p className="text-lg font-semibold leading-snug text-slate-900">
-              {t.rule1}
-            </p>
-          </li>
-
-          <li className="flex items-start gap-3 rounded-2xl border border-slate-300 bg-slate-50 p-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-800 text-white">
-              <FileCheck2 className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <p className="text-lg font-semibold leading-snug text-slate-900">
-              {t.rule2}
-            </p>
-          </li>
-
-          <li className="flex items-start gap-3 rounded-2xl border border-slate-300 bg-slate-50 p-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-900 text-white">
-              <LockKeyhole className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <p className="text-lg font-semibold leading-snug text-slate-900">
-              {t.rule3}
-            </p>
-          </li>
-        </ul>
-
-        <button
-          type="button"
-          onClick={onOpenPrivacy}
-          className="mt-5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-slate-100 px-4 py-3 text-lg font-extrabold text-slate-950 hover:bg-slate-200"
-        >
-          <ShieldCheck className="h-6 w-6 text-emerald-900" aria-hidden="true" />
-          <span>{t.privacyNavButton}</span>
-        </button>
-      </div>
-    </section>
+      <section className="card grid items-center gap-6 p-5 md:grid-cols-[160px_1fr] md:p-8">
+        <ShieldArt className="mx-auto h-36 w-36" />
+        <div>
+          <h2 className="mb-3 text-2xl font-extrabold text-[var(--navy-900)]">{t.promiseTitle}</h2>
+          <ul className="flex flex-col gap-3">
+            {promises.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-start gap-3 text-lg">
+                <Icon className="mt-1 h-5 w-5 shrink-0 text-[var(--navy-700)]" aria-hidden="true" />
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </div>
   );
 }

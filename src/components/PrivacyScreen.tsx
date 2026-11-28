@@ -1,28 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  DatabaseZap,
-  LockKeyhole,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
-import { UI_TEXT } from "@/lib/i18n";
+import { ArrowLeft, BookmarkX, Database, Eraser, Lock, MonitorSmartphone, Trash2 } from "lucide-react";
+import { ShieldArt } from "@/components/Illustrations";
+import { Photo } from "@/components/Photo";
+import { getUiText } from "@/lib/i18n";
+import { tx } from "@/lib/lang";
+import { MEMORY_KEYS, type MemoryConsent, type MemoryState } from "@/lib/memory";
 import { maskSensitiveValue } from "@/lib/privacy";
-import type {
-  AiEventRecord,
-  Language,
-  SampleForm,
-} from "@/types/form";
+import type { AiEventRecord, Language, MemoryKey, SampleForm } from "@/types/form";
 
 interface PrivacyScreenProps {
   lang: Language;
   activeForm: SampleForm | null;
   answers: Record<string, string>;
   aiEvents: AiEventRecord[];
+  memory: MemoryState;
+  onDeleteMemoryKey: (key: MemoryKey) => void;
+  onDeleteAllMemory: () => void;
+  onSetConsent: (consent: MemoryConsent) => void;
   onWipeAll: () => void;
   onBack: () => void;
 }
@@ -32,154 +28,188 @@ export function PrivacyScreen({
   activeForm,
   answers,
   aiEvents,
+  memory,
+  onDeleteMemoryKey,
+  onDeleteAllMemory,
+  onSetConsent,
   onWipeAll,
   onBack,
 }: PrivacyScreenProps) {
-  const t = UI_TEXT[lang];
-  const [wipedNotice, setWipedNotice] = useState(false);
+  const t = getUiText(lang);
+  const [toast, setToast] = useState<string | null>(null);
 
-  const filledEntries = activeForm
-    ? activeForm.fields
-        .filter((f) => Boolean(answers[f.id]?.trim()))
-        .map((f) => ({
-          id: f.id,
-          label: f.englishLabel,
-          value: f.sensitive
-            ? maskSensitiveValue(answers[f.id], f.type)
-            : answers[f.id],
-          sensitive: f.sensitive,
-        }))
+  const memLabel: Record<MemoryKey, string> = {
+    name: t.memName,
+    village: t.memVillage,
+    family: t.memFamily,
+  };
+  const savedKeys = MEMORY_KEYS.filter((k) => memory.values[k]);
+  const screenRows = activeForm
+    ? activeForm.fields.filter((f) => (answers[f.id] ?? "").trim())
     : [];
 
-  function handleWipe() {
-    onWipeAll();
-    setWipedNotice(true);
+  function flash(message: string) {
+    setToast(message);
+    window.setTimeout(() => setToast(null), 3000);
   }
 
   return (
-    <section className="flex flex-col gap-5">
-      <div className="rounded-3xl border-2 border-slate-900 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-900 text-white">
-            <ShieldCheck className="h-7 w-7" aria-hidden="true" />
-          </span>
+    <section className="mx-auto flex max-w-3xl flex-col gap-5">
+      <div>
+        <button type="button" onClick={onBack} className="btn btn-ghost btn-sm mb-3">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {t.backBtn}
+        </button>
+        <div className="flex items-center gap-4">
+          <Photo slot="privacy" className="hidden h-24 w-24 shrink-0 rounded-full sm:block" fallback={<ShieldArt className="hidden h-24 w-24 shrink-0 sm:block" />} />
           <div>
-            <h1 className="text-2xl font-extrabold text-slate-950 sm:text-3xl">
-              {t.privacyTitle}
-            </h1>
+            <h1 className="text-3xl font-extrabold text-[var(--navy-900)]">{t.privTitle}</h1>
+            <p className="mt-1 text-lg text-[var(--ink-soft)]">{t.privSub}</p>
           </div>
         </div>
-        <p className="mt-3 text-lg font-medium text-slate-800">
-          {t.privacySubtitle}
-        </p>
       </div>
 
-      {/* 1. Saved on Server / Database */}
-      <div className="rounded-2xl border-2 border-slate-900 bg-white p-4 shadow-sm">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-950">
-          <DatabaseZap className="h-5 w-5 text-slate-700" aria-hidden="true" />
-          <span>{t.savedServerTitle}</span>
-        </h2>
-        <p className="mt-2 rounded-xl bg-slate-100 p-3 text-lg font-bold text-emerald-950">
-          {t.savedServerNone}
+      {toast && (
+        <p role="status" className="rounded-lg bg-green-50 p-3 font-bold text-green-900">
+          {toast}
         </p>
-      </div>
+      )}
 
-      {/* 2. Hard Blocked Sensitive Fields */}
-      <div className="rounded-2xl border-2 border-emerald-900 bg-emerald-50 p-4 shadow-sm">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold text-emerald-950">
-          <LockKeyhole className="h-5 w-5" aria-hidden="true" />
-          <span>{t.neverSentTitle}</span>
-        </h2>
-        <p className="mt-2 text-lg font-semibold leading-relaxed text-emerald-900">
-          {t.neverSentBody}
-        </p>
-      </div>
-
-      {/* 3. Non-sensitive AI interactions */}
-      <div className="rounded-2xl border-2 border-slate-900 bg-white p-4 shadow-sm">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-950">
-          <Sparkles className="h-5 w-5 text-blue-800" aria-hidden="true" />
-          <span>{t.aiLogTitle}</span>
-        </h2>
-        {aiEvents.length === 0 ? (
-          <p className="mt-2 rounded-xl bg-slate-100 p-3 text-base font-bold text-slate-700">
-            {t.aiLogNone}
+      {/* Saved memory */}
+      <div className="card overflow-hidden">
+        <div className="card-head flex items-center gap-2">
+          <BookmarkX className="h-5 w-5" aria-hidden="true" />
+          {t.memTitle}
+        </div>
+        <div className="flex flex-col gap-3 p-5">
+          <p className="font-semibold">
+            {memory.consent === "granted" ? t.memConsentYes : t.memConsentNo}
           </p>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-2">
-            {aiEvents.map((ev) => (
-              <li
-                key={ev.id}
-                className="rounded-xl border border-slate-300 bg-slate-50 p-3 text-base"
-              >
-                <span className="font-extrabold text-slate-950">
-                  {ev.fieldLabel}
-                </span>{" "}
-                <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-950">
-                  {ev.mode === "demo" ? "Demo Local" : "Gemini"}
-                </span>
-                <p className="mt-1 font-semibold text-slate-800">
-                  {ev.summary}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+          <p className="text-sm text-[var(--ink-soft)]">{t.memOnly}</p>
 
-      {/* 4. Temporary In-Browser Screen Memory */}
-      <div className="rounded-2xl border-2 border-slate-900 bg-white p-4 shadow-sm">
-        <h2 className="text-lg font-extrabold text-slate-950">
-          {t.screenMemoryTitle}
-        </h2>
-        {filledEntries.length === 0 ? (
-          <p className="mt-2 rounded-xl bg-slate-100 p-3 text-base font-bold text-slate-700">
-            {t.screenMemoryNone}
-          </p>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-2">
-            {filledEntries.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-300 bg-slate-50 p-3"
-              >
-                <span className="text-base font-bold text-slate-800">
-                  {item.label}
-                </span>
-                <span className="text-lg font-extrabold text-slate-950">
-                  {item.value}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+          {savedKeys.length === 0 ? (
+            <p className="rounded-lg bg-[var(--navy-50)] p-3 font-semibold">{t.memEmpty}</p>
+          ) : (
+            <ul className="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)]">
+              {savedKeys.map((key) => (
+                <li key={key} className="flex flex-wrap items-center justify-between gap-2 p-3">
+                  <div>
+                    <p className="text-sm font-bold text-[var(--ink-soft)]">{memLabel[key]}</p>
+                    <p className="text-xl font-extrabold">{memory.values[key]}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteMemoryKey(key);
+                      flash(t.memDeleted);
+                    }}
+                    className="btn btn-danger btn-sm"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    {t.memDelete}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
-        {wipedNotice && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-900 bg-emerald-100 p-3 text-base font-extrabold text-emerald-950">
-            <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>{t.wipedToast}</span>
+          <div className="flex flex-wrap gap-2">
+            {savedKeys.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  onDeleteAllMemory();
+                  flash(t.memDeleted);
+                }}
+                className="btn btn-danger btn-sm"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                {t.memDeleteAll}
+              </button>
+            )}
+            {memory.consent === "granted" ? (
+              <button type="button" onClick={() => onSetConsent("declined")} className="btn btn-ghost btn-sm">
+                {t.memStop}
+              </button>
+            ) : (
+              <button type="button" onClick={() => onSetConsent("granted")} className="btn btn-ghost btn-sm">
+                {t.memAllow}
+              </button>
+            )}
           </div>
-        )}
-
-        <button
-          type="button"
-          onClick={handleWipe}
-          className="mt-4 flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-red-950 bg-red-700 px-5 py-3 text-xl font-extrabold text-white shadow-sm hover:bg-red-800 active:scale-[0.98]"
-        >
-          <Trash2 className="h-6 w-6" aria-hidden="true" />
-          <span>{t.wipeAllBtn}</span>
-        </button>
+        </div>
       </div>
 
-      <button
-        type="button"
-        onClick={onBack}
-        className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-white px-5 py-3 text-lg font-extrabold text-slate-950 hover:bg-slate-100"
-      >
-        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        <span>{t.backBtn}</span>
-      </button>
+      <div className="grid gap-5 md:grid-cols-2">
+        <div className="card p-5">
+          <p className="mb-1 flex items-center gap-2 font-extrabold text-[var(--navy-900)]">
+            <Database className="h-5 w-5" aria-hidden="true" />
+            {t.serverTitle}
+          </p>
+          <p className="text-lg font-bold text-green-800">{t.serverNone}</p>
+        </div>
+        <div className="card p-5">
+          <p className="mb-1 flex items-center gap-2 font-extrabold text-[var(--navy-900)]">
+            <Lock className="h-5 w-5" aria-hidden="true" />
+            {t.neverTitle}
+          </p>
+          <p>{t.neverBody}</p>
+        </div>
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="card-head">{t.aiTitle}</div>
+        <div className="p-5">
+          {aiEvents.length === 0 ? (
+            <p>{t.aiNone}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {aiEvents.map((ev) => (
+                <li key={ev.id} className="rounded-lg bg-[var(--navy-50)] p-3 text-sm">
+                  <span className="font-bold">{ev.fieldLabel}</span> · {ev.action} ·{" "}
+                  <span className="chip bg-white">{ev.mode}</span>
+                  <br />
+                  <span className="text-[var(--ink-soft)]">{ev.summary}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="card-head flex items-center gap-2">
+          <MonitorSmartphone className="h-5 w-5" aria-hidden="true" />
+          {t.screenTitle}
+        </div>
+        <div className="p-5">
+          {screenRows.length === 0 ? (
+            <p>{t.screenNone}</p>
+          ) : (
+            <dl className="flex flex-col gap-2">
+              {screenRows.map((f) => (
+                <div key={f.id} className="flex flex-wrap justify-between gap-2 border-b border-[var(--line)] pb-2">
+                  <dt className="font-bold text-[var(--ink-soft)]">{tx(f.label, lang)}</dt>
+                  <dd className="font-extrabold">
+                    {f.sensitive ? maskSensitiveValue(answers[f.id], f.type) : answers[f.id]}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              onWipeAll();
+              flash(t.wipedToast);
+            }}
+            className="btn btn-danger mt-4"
+          >
+            <Eraser className="h-5 w-5" aria-hidden="true" />
+            {t.wipeBtn}
+          </button>
+        </div>
+      </div>
     </section>
   );
 }

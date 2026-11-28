@@ -1,16 +1,21 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { geminiApiKey, geminiModel, sarvamApiKey } from "@/lib/models";
+import { RATE_LIMITS, rateLimitResponse } from "@/lib/rateLimit";
 
-const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+export async function GET(request: NextRequest) {
+  const limited = rateLimitResponse(request, RATE_LIMITS.status);
+  if (limited) return limited;
 
-export async function GET() {
-  const hasGemini = Boolean(process.env.GEMINI_API_KEY?.trim());
-  const hasSarvam = Boolean(process.env.SARVAM_API_KEY?.trim());
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
-
-  return NextResponse.json({
-    demoMode: !hasGemini,
-    hasGemini,
-    hasSarvam,
-    model,
-  });
+  const hasGemini = Boolean(geminiApiKey());
+  const hasSarvam = Boolean(sarvamApiKey());
+  return NextResponse.json(
+    {
+      demoMode: !hasGemini,
+      hasGemini,
+      hasSarvam,
+      model: geminiModel(),
+    },
+    // Never cache: the answer must follow the server's current environment.
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

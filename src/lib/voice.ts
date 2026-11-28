@@ -1,7 +1,8 @@
 import { containsSensitivePII } from "@/lib/privacy";
 import type { Language } from "@/types/form";
+import { getLanguageMeta } from "@/lib/lang";
 
-export type VoiceLangCode = "kn-IN" | "en-IN";
+export type VoiceLangCode = string;
 
 export type SpeechErrorReason =
   | "unsupported"
@@ -9,7 +10,10 @@ export type SpeechErrorReason =
   | "silence"
   | "audio-capture"
   | "network"
-  | "unknown";
+  | "unknown"
+  /** Voice cannot work in this browser and no safe fallback exists: use Chrome or type. */
+  | "use-chrome"
+  | "rate-limited";
 
 export type SpeakSource = "browser" | "sarvam-cache" | "sarvam-live" | "none";
 
@@ -86,7 +90,7 @@ export async function speakQuestion(options: {
   sensitive: boolean;
   onStart?: (source: SpeakSource) => void;
   onEnd?: () => void;
-  onNoKannadaVoice?: () => void;
+  onNoVoice?: () => void;
 }): Promise<SpeakSource> {
   const {
     text,
@@ -96,7 +100,7 @@ export async function speakQuestion(options: {
     sensitive,
     onStart,
     onEnd,
-    onNoKannadaVoice,
+    onNoVoice,
   } = options;
 
   stopAllSpeech();
@@ -107,18 +111,19 @@ export async function speakQuestion(options: {
     return "none";
   }
 
-  const targetLang: VoiceLangCode = lang === "kn" ? "kn-IN" : "en-IN";
+  const meta = getLanguageMeta(lang);
+  const targetLang: VoiceLangCode = meta.tts;
   const voices = await getBrowserVoices();
   if (sessionId !== activeSpeakSession) return "none";
 
   const matchedVoice = findVoiceForLang(voices, targetLang);
-  const hasKannadaVoice = Boolean(findVoiceForLang(voices, "kn-IN"));
+  const hasTargetVoice = Boolean(matchedVoice);
 
-  // Rule: Use browser speechSynthesis first; if no Kannada voice exists and SARVAM_API_KEY is set,
-  // use Sarvam TTS through /api/speech and cache audio.
+  // Rule: use the browser voice first; if the browser has no voice for this language and a
+  // Sarvam key is set on the server, use Sarvam text-to-speech through /api/speech.
   const shouldUseSarvamFallback =
-    lang === "kn" &&
-    !hasKannadaVoice &&
+    meta.sarvamTts &&
+    !hasTargetVoice &&
     hasSarvam &&
     !sensitive &&
     !containsSensitivePII(text);
@@ -177,8 +182,8 @@ export async function speakQuestion(options: {
     }
   }
 
-  if (lang === "kn" && !hasKannadaVoice) {
-    onNoKannadaVoice?.();
+  if (!hasTargetVoice) {
+    onNoVoice?.();
   }
 
   if (typeof window !== "undefined" && "speechSynthesis" in window) {

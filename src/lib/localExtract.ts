@@ -1,271 +1,133 @@
-import type { SelectOption } from "@/types/form";
+import type { LText, SelectOption } from "@/types/form";
+import { DIGIT_WORDS, normalizeIndicDigits } from "@/lib/privacy";
 
-const KANNADA_NUMERALS: Record<string, string> = {
-  "೦": "0",
-  "೧": "1",
-  "೨": "2",
-  "೩": "3",
-  "೪": "4",
-  "೫": "5",
-  "೬": "6",
-  "೭": "7",
-  "೮": "8",
-  "೯": "9",
+const NUMBER_WORDS: Record<string, number> = {
+  // Kannada
+  ಹತ್ತು: 10, ಇಪ್ಪತ್ತು: 20, ಇಪ್ಪತ್ತನಾಲ್ಕು: 24, ಇಪ್ಪತ್ತೈದು: 25, ಮೂವತ್ತು: 30,
+  ನಲವತ್ತು: 40, ಐವತ್ತು: 50, ಅರವತ್ತು: 60, ಅರವತ್ತೈದು: 65, ಎಪ್ಪತ್ತು: 70,
+  ಎಂಬತ್ತು: 80, ತೊಂಬತ್ತು: 90, ನೂರು: 100,
+  // Hindi / Bhojpuri
+  दस: 10, बीस: 20, चौबीस: 24, पच्चीस: 25, तीस: 30, चालीस: 40, पचास: 50,
+  साठ: 60, पैंसठ: 65, सत्तर: 70, अस्सी: 80, नब्बे: 90, सौ: 100,
+  // Telugu
+  అరవై: 60, అరవైఐదు: 65, డెబ్బై: 70, ఎనభై: 80, తొంభై: 90, వంద: 100,
+  // Tamil
+  அறுபது: 60, அறுபத்தைந்து: 65, எழுபது: 70, எண்பது: 80, தொண்ணூறு: 90, நூறு: 100,
+  // Malayalam
+  അറുപത്: 60, അറുപത്തഞ്ച്: 65, എഴുപത്: 70, എൺപത്: 80, തൊണ്ണൂറ്: 90, നൂറ്: 100,
 };
 
-const DIGIT_WORDS: Record<string, string> = {
-  // English
-  zero: "0",
-  oh: "0",
-  one: "1",
-  two: "2",
-  three: "3",
-  four: "4",
-  five: "5",
-  six: "6",
-  seven: "7",
-  eight: "8",
-  nine: "9",
-  // Kannada digit words
-  ಸೊನ್ನೆ: "0",
-  ಶೂನ್ಯ: "0",
-  ಒಂದು: "1",
-  ಎರಡು: "2",
-  ಮೂರು: "3",
-  ನಾಲ್ಕು: "4",
-  ಐದು: "5",
-  ಆರು: "6",
-  ಏಳು: "7",
-  ಎಂಟು: "8",
-  ಒಂಬತ್ತು: "9",
-};
-
-const KANNADA_COMPOUND_NUMBERS: Record<string, number> = {
-  ಹತ್ತು: 10,
-  ಹನ್ನೊಂದು: 11,
-  ಹನ್ನೆರಡು: 12,
-  ಹದಿಮೂರು: 13,
-  ಹದಿನಾಲ್ಕು: 14,
-  ಹದಿನೈದು: 15,
-  ಹದಿನಾರು: 16,
-  ಹದಿನೇಳು: 17,
-  ಹದಿನೆಂಟು: 18,
-  ಹತ್ತೊಂಬತ್ತು: 19,
-  ಇಪ್ಪತ್ತು: 20,
-  ಇಪ್ಪತ್ತನಾಲ್ಕು: 24,
-  ಇಪ್ಪತ್ತೈದು: 25,
-  ಮೂವತ್ತು: 30,
-  ನಲವತ್ತು: 40,
-  ಐವತ್ತು: 50,
-  ಅರವತ್ತು: 60,
-  ಅರವತ್ತೈದು: 65,
-  ಎಪ್ಪತ್ತು: 70,
-  ಎಂಬತ್ತು: 80,
-  ತೊಂಬತ್ತು: 90,
-  ನೂರು: 100,
-};
-
-export function normalizeKannadaDigits(input: string): string {
-  return input.replace(/[೦-೯]/g, (ch) => KANNADA_NUMERALS[ch] ?? ch);
-}
+const THOUSAND_WORDS = ["ಸಾವಿರ", "हज़ार", "हजार", "వేయి", "వెయ్యి", "ஆயிரம்", "ആയിരം", "thousand"];
 
 /**
- * Strictly on-device digit parser for sensitive fields (Aadhaar, Bank Account, OTP).
+ * Strictly on-device digit parser for sensitive fields (Aadhaar, bank account, OTP).
  * Never calls any server or AI API.
  */
 export function parseDigitsOnDevice(transcript: string): string {
-  const normalized = normalizeKannadaDigits(transcript).trim();
+  const normalized = normalizeIndicDigits(transcript).trim();
   if (!normalized) return "";
 
   const tokens = normalized.toLowerCase().split(/[\s,.-]+/);
   let out = "";
-
   for (const token of tokens) {
     if (!token) continue;
     if (/^\d+$/.test(token)) {
       out += token;
-      continue;
-    }
-    if (DIGIT_WORDS[token] !== undefined) {
+    } else if (DIGIT_WORDS[token] !== undefined) {
       out += DIGIT_WORDS[token];
     }
   }
-
   return out || normalized.replace(/[^\d]/g, "");
 }
 
 export interface SimpleExtractMeta {
   fieldId?: string;
   fieldType?: string;
-  englishLabel?: string;
   options?: SelectOption[];
+}
+
+export interface SimpleExtractResult {
+  value: string;
+  confidence: "high" | "medium" | "low";
+}
+
+function allLabels(label: LText): string[] {
+  return Object.values(label).filter((s): s is string => Boolean(s));
 }
 
 export function extractFieldWithSimpleRules(
   transcript: string,
   meta: SimpleExtractMeta
-): {
-  value: string;
-  confidence: "high" | "medium" | "low";
-  noteKn: string;
-  noteEn: string;
-} {
-  const normalized = normalizeKannadaDigits(transcript).trim();
-  if (!normalized) {
-    return {
-      value: "",
-      confidence: "low",
-      noteKn: "ಧ್ವನಿ ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ.",
-      noteEn: "Nothing clear was heard.",
-    };
-  }
+): SimpleExtractResult {
+  const normalized = normalizeIndicDigits(transcript).trim();
+  if (!normalized) return { value: "", confidence: "low" };
 
   if (meta.options && meta.options.length > 0) {
     const lower = normalized.toLowerCase();
-    const found = meta.options.find(
-      (opt) =>
-        lower.includes(opt.value.toLowerCase()) ||
-        lower.includes(opt.labelEn.toLowerCase()) ||
-        normalized.includes(opt.labelKn) ||
-        (opt.value === "farmer" &&
-          (normalized.includes("ರೈತ") ||
-            normalized.includes("ವ್ಯವಸಾಯ") ||
-            normalized.includes("ಕೃಷಿ")))
-    );
-    if (found) {
-      return {
-        value: found.value,
-        confidence: "high",
-        noteKn: `ಆಯ್ಕೆ ಗುರುತಿಸಲಾಗಿದೆ: ${found.labelKn}`,
-        noteEn: `Matched option: ${found.labelEn}`,
-      };
-    }
-    return {
-      value: meta.options[0].value,
-      confidence: "low",
-      noteKn: "ದಯವಿಟ್ಟು ಸರಿಯಾದ ಆಯ್ಕೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.",
-      noteEn: "Please verify the selected option.",
-    };
+    const found = meta.options.find((opt) => {
+      if (lower.includes(opt.value.toLowerCase().replace(/_/g, " "))) return true;
+      return allLabels(opt.label).some((l) => {
+        // match on the first label word group, e.g. "Farmer" or "ರೈತ"
+        const core = l.split("/")[0].trim().toLowerCase();
+        return core.length > 1 && lower.includes(core);
+      });
+    });
+    if (found) return { value: found.value, confidence: "high" };
+    return { value: "", confidence: "low" };
   }
 
   if (meta.fieldType === "tel") {
     const digits = parseDigitsOnDevice(normalized).slice(0, 10);
-    return {
-      value: digits,
-      confidence: digits.length === 10 ? "high" : "medium",
-      noteKn: "ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯ ಅಂಕಿಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ.",
-      noteEn: "Extracted phone digits using local rules.",
-    };
+    return { value: digits, confidence: digits.length === 10 ? "high" : "medium" };
   }
 
   if (meta.fieldType === "number") {
-    const rawDigits = normalized.replace(/[^\d]/g, "");
-    if (rawDigits) {
-      return {
-        value: rawDigits,
-        confidence: "high",
-        noteKn: "ಸಂಖ್ಯೆಯನ್ನು ಗುರುತಿಸಲಾಗಿದೆ.",
-        noteEn: "Extracted number using local rules.",
-      };
-    }
+    const rawDigits = normalized.match(/\d+/)?.[0];
+    if (rawDigits) return { value: rawDigits, confidence: "high" };
 
-    // Simple Kannada number words fallback (e.g. ಅರವತ್ತೈದು -> 65, ಇಪ್ಪತ್ತನಾಲ್ಕು ಸಾವಿರ -> 24000)
     let total = 0;
     let current = 0;
     for (const word of normalized.split(/\s+/)) {
-      if (word === "ಸಾವಿರ") {
+      if (THOUSAND_WORDS.includes(word.toLowerCase())) {
         total += (current || 1) * 1000;
         current = 0;
-      } else if (KANNADA_COMPOUND_NUMBERS[word] !== undefined) {
-        current += KANNADA_COMPOUND_NUMBERS[word];
+      } else if (NUMBER_WORDS[word] !== undefined) {
+        current += NUMBER_WORDS[word];
       } else if (DIGIT_WORDS[word.toLowerCase()] !== undefined) {
         current += Number(DIGIT_WORDS[word.toLowerCase()]);
       }
     }
     const parsed = total + current;
-    if (parsed > 0) {
-      return {
-        value: String(parsed),
-        confidence: "medium",
-        noteKn: "ಕನ್ನಡ ಪದಗಳಿಂದ ಸಂಖ್ಯೆಯನ್ನು ಓದಲಾಗಿದೆ.",
-        noteEn: "Parsed Kannada number words locally.",
-      };
-    }
-
-    return {
-      value: normalized,
-      confidence: "low",
-      noteKn: "ಸಂಖ್ಯೆ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ, ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ.",
-      noteEn: "Could not detect a clear number; please check.",
-    };
+    if (parsed > 0) return { value: String(parsed), confidence: "medium" };
+    return { value: normalized, confidence: "low" };
   }
 
   if (meta.fieldId === "ifsc_code") {
-    const cleanedIfsc = parseIfscFromSpeech(normalized);
-    return {
-      value: cleanedIfsc,
-      confidence: cleanedIfsc.length === 11 ? "high" : "medium",
-      noteKn: "IFSC ಕೋಡ್ ಸಿದ್ಧಪಡಿಸಲಾಗಿದೆ.",
-      noteEn: "Formatted IFSC code using local rules.",
-    };
+    const cleaned = normalized
+      .split(/\s+/)
+      .map((tok) => DIGIT_WORDS[tok.toLowerCase()] ?? tok)
+      .join("")
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .toUpperCase();
+    return { value: cleaned, confidence: cleaned.length === 11 ? "high" : "medium" };
   }
 
-  // Strip common conversational Kannada prefixes/suffixes for names & places
+  // Strip common conversational lead-ins for names and places.
   const cleaned = normalized
-    .replace(/^(ನನ್ನ ಹೆಸರು|ನನ್ ಹೆಸರು|ನಾನು|ನಮ್ಮ ಊರು|ನನ್ನ ಊರು|ನನಗೆ)\s+/g, "")
-    .replace(/\s+(ಎಂದು|ಕಣಪ್ಪ|ಅಂತ|ಇದೆ|ಆಗಿದೆ)$/g, "")
+    .replace(
+      /^(ನನ್ನ ಹೆಸರು|ನನ್ನ ಊರು|ನನ್ನ ತಂದೆಯ ಹೆಸರು|ನಾನು|मेरा नाम|मेरे पिता का नाम|मेरा गाँव|నా పేరు|నా ఊరు|என் பெயர்|என் ஊர்|എന്റെ പേര്|എന്റെ നാട്|my name is|i am|i live in)\s+/i,
+      ""
+    )
+    .replace(/\s+(ಎಂದು|ಅಂತ|ಇದೆ|ಆಗಿದೆ|है|हूँ|ఉంది|ఆనీ|இருக்கிறது|ആണ്)$/i, "")
     .trim();
 
-  return {
-    value: cleaned || normalized,
-    confidence: "medium",
-    noteKn: "ಸರಳ ನಿಯಮಗಳಿಂದ ಉತ್ತರವನ್ನು ತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ.",
-    noteEn: "Extracted answer using simple local rules.",
-  };
+  return { value: cleaned || normalized, confidence: "medium" };
 }
 
-function parseIfscFromSpeech(input: string): string {
-  const letters = input
-    .replace(/ಎಸ್/g, "S")
-    .replace(/ಎಂ/g, "M")
-    .replace(/ಪಿ/g, "P")
-    .replace(/ಎಲ್/g, "L");
-  const normalized = parseDigitsOnDevice(letters) ? letters : letters;
-  const converted = normalized
-    .split(/\s+/)
-    .map((tok) => {
-      const lower = tok.toLowerCase();
-      if (DIGIT_WORDS[lower] !== undefined) return DIGIT_WORDS[lower];
-      return tok;
-    })
-    .join("");
-  return converted.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-}
-
-export function explainFieldWithSimpleRules(meta: {
-  englishLabel?: string;
-  plainKannadaExplanation?: string;
-  validationMessageKn?: string;
-  validationMessageEn?: string;
-  sampleValue?: string;
-}): { explanationKn: string; explanationEn: string } {
-  const baseKn =
-    meta.plainKannadaExplanation || "ಈ ಪ್ರಶ್ನೆಗೆ ನಿಮ್ಮ ಸರಿಯಾದ ಮಾಹಿತಿ ನೀಡಿ.";
-  const hintKn = meta.sampleValue
-    ? ` ಉದಾಹರಣೆಗೆ: ${meta.sampleValue}.`
-    : meta.validationMessageKn
-      ? ` ${meta.validationMessageKn}`
-      : "";
-
-  const baseEn = `This asks for your ${meta.englishLabel || "detail"} so the form is complete.`;
-  const hintEn = meta.sampleValue
-    ? ` Example: ${meta.sampleValue}.`
-    : meta.validationMessageEn
-      ? ` ${meta.validationMessageEn}`
-      : "";
-
-  return {
-    explanationKn: `${baseKn}${hintKn}`.trim(),
-    explanationEn: `${baseEn}${hintEn}`.trim(),
-  };
+/** Local "What does this mean?" used in demo mode and as a fallback. */
+export function explainFieldLocally(parts: {
+  hint: string;
+  why?: string;
+}): string {
+  return [parts.hint, parts.why].filter(Boolean).join(" ");
 }
